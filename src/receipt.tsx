@@ -83,7 +83,9 @@ function Receipt() {
     ? [
         "**" +
           policy.depth +
-          " prior deployments**" +
+          (policy.depth === 1
+            ? " prior deployment**"
+            : " prior deployments**") +
           (policy.pin ? " + " + policy.pin : ""),
         ...policy.keep!.map(
           (k) => "Keep " + k.name + " for " + k.protects.join(", "),

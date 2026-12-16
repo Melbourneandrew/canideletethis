@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "retirement",
+      "front_man": "reviewer",
+      "aliases": [
+        "retirement",
+        "reviewer"
+      ],
+      "url": "retirement"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,6 @@
+{
+ "name":"canideletethis","main":"src/worker.ts","compatibility_date":"2026-11-10",
+ "workers_dev":true,"preview_urls":false,
+ "assets":{"directory":"./public","binding":"ASSETS","run_worker_first":["/private/*"]},
+ "build":{"command":"npm run build"}
+}

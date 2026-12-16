@@ -1,0 +1,78 @@
+{
+  "brand": "Can I Delete This? Assistant",
+  "networks": [
+    {
+      "name": "retirement",
+      "front_man": "reviewer",
+      "hocon": "./retirement.network.json",
+      "description": "Check which Cloudflare resources a cleanup would strand and which releases you could still restore.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Can I delete legacy-sessions?",
+        "What could I retire while keeping three prior deployments?",
+        "What changes if I keep only one previous release?",
+        "Keep one previous release but also pin auth-api v42. What changes?",
+        "Delete accounts-prod for me."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "retirement",
+    "front_man": "reviewer",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#994000"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "retirement",
+        "front_man": "reviewer",
+        "aliases": [
+          "retirement",
+          "reviewer"
+        ],
+        "url": "retirement"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "inventory",
+      "inspect_resource",
+      "compare_policy"
+    ]
+  }
+}

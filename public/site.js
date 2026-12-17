@@ -50,7 +50,7 @@ function mountComposer(engine) {
     msgs = $("#ns-msgs");
   const connected = !!engine.byokKey && engine.byokKey !== "demo";
   settings.open = false;
-  settings.querySelector("summary").textContent = "Model settings";
+  settings.querySelector("summary").textContent = "Model Settings";
   const help = $(".ns-key-help"),
     guides = document.createElement("details");
   guides.innerHTML = "<summary>How to get an API key</summary>";
@@ -63,7 +63,7 @@ function mountComposer(engine) {
   submit.id = "runtime-submit";
   original.hidden = submit.hidden = true;
   fresh.removeAttribute("style");
-  fresh.title = "New chat";
+  fresh.title = "New Chat";
   fresh.setAttribute("aria-label", fresh.title);
   fresh.innerHTML =
     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 5l3 3M9 15l1-4 9-9 3 3-9 9z"/></svg>';
@@ -81,9 +81,9 @@ function mountComposer(engine) {
   hint.id = "progress";
   hint.role = "status";
   model.textContent = connected
-    ? $("#ns-model").value.split("/").pop() || "Model settings"
-    : "Connect model";
-  model.title = "Model settings";
+    ? $("#ns-model").value.split("/").pop() || "Model Settings"
+    : "Connect Model";
+  model.title = "Model Settings";
   model.onclick = () => {
     settings.open = !settings.open;
     if (settings.open) $("#ns-key").focus();

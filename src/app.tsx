@@ -71,7 +71,7 @@ function Console({ data }: { data: Inventory }) {
   return (
     <>
       <div className="heading">
-        <h1>Resource review</h1>
+        <h1>Resource Review</h1>
         <button onClick={() => save(data, rule, rows)}>
           <Download size={15} /> Export
         </button>
@@ -79,7 +79,13 @@ function Console({ data }: { data: Inventory }) {
       <p>
         {rows.length} resources ·{" "}
         {new Set(data.releases.map((v) => v.worker)).size} Workers ·{" "}
-        {live ? "Snapshot " + data.asOf : "Example account"}
+        {live
+          ? "Snapshot " +
+            new Date(data.asOf).toLocaleString(undefined, {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })
+          : "Example account"}
       </p>
       {data.gaps.length > 0 && (
         <p role="alert">
@@ -122,7 +128,14 @@ function Console({ data }: { data: Inventory }) {
           <Undo2 size={15} />
         </button>
       </div>
-      <List data={data} rule={rule} before={before} rows={rows} apply={apply} />
+      <List
+        showAll={live}
+        data={data}
+        rule={rule}
+        before={before}
+        rows={rows}
+        apply={apply}
+      />
       <p className="note">
         <strong>
           {rows.filter((r) => r.verdict === Verdict.Candidate).length}{" "}
@@ -137,8 +150,6 @@ function Console({ data }: { data: Inventory }) {
 const root = createRoot(document.querySelector("#root")!);
 if (live) {
   document.querySelector("#assistant")?.remove();
-  document.querySelector("#mode")?.removeAttribute("title");
-  document.querySelector("#mode")!.textContent = "Access protected";
   fetch("/private/snapshot")
     .then((r) => r.json())
     .then(Schema.decodeUnknownSync(Snapshot))

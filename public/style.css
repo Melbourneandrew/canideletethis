@@ -22,7 +22,7 @@
 }
 body {
   margin: 0;
-  background: #f4f4f2;
+  background: white;
   font: 13px/1.5 var(--ns-font);
   color: var(--ink);
   letter-spacing: -0.013em;
@@ -104,7 +104,8 @@ label,
   gap: 8px;
 }
 header {
-  padding: 0 21px;
+  padding: 0 clamp(18px, 2.6vw, 46px);
+  border-bottom: 1px solid var(--line);
   height: 54px;
   font-size: 14px;
 }
@@ -112,24 +113,16 @@ header strong {
   letter-spacing: -0.035em;
   font-size: 15px;
 }
-.sep {
-  margin: 0 4px;
-  color: #bbb9b5;
-}
-nav,
-#mode {
+nav {
   color: #686762;
   font-size: 13px;
-}
-nav {
   margin-left: auto;
   gap: 21px;
 }
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(354px, 30vw, 490px);
-  gap: 10px;
-  padding: 0 12px 12px;
+
   height: calc(100dvh - 54px);
 }
 main:has(#root:only-child) {
@@ -137,15 +130,18 @@ main:has(#root:only-child) {
 }
 #root,
 #assistant {
-  background: #fff;
-  border-radius: 11px;
-  border: 1px solid #dfdedb;
-  box-shadow: 0 1px 2px #24231f06;
   min-width: 0;
   overflow: auto;
 }
 #root {
-  padding: 26px clamp(18px, 2.3vw, 46px);
+  padding: 26px clamp(18px, 2.6vw, 46px);
+}
+#assistant {
+  border-left: 1px solid var(--line);
+}
+#root:only-child {
+  max-width: 1200px;
+  margin: auto;
 }
 .heading,
 .search {
@@ -209,8 +205,7 @@ select {
   height: 14px;
 }
 .list {
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border-block: 1px solid var(--line);
   overflow: hidden;
 }
 .row {
@@ -373,8 +368,7 @@ code {
   position: relative;
 }
 .bar {
-  padding: 10px 14px 10px 18px;
-  border-bottom: 1px solid var(--line);
+  padding: 26px 18px 10px 24px;
   font-size: 14px;
 }
 .bar button {
@@ -644,7 +638,8 @@ summary {
     height: auto;
   }
   #assistant {
-    margin-top: 12px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
     height: 80dvh;
     min-height: 520px;
   }
@@ -660,14 +655,10 @@ summary {
   header {
     padding: 0 12px;
   }
-  nav a:first-child,
-  #mode,
-  .sep {
+  nav a:first-child {
     display: none;
   }
-  main {
-    padding: 0 6px 8px;
-  }
+
   #root {
     padding: 16px 12px;
   }

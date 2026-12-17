@@ -47,7 +47,7 @@ function Receipt() {
   if (!call)
     return (
       <>
-        <h3>What can I delete?</h3>
+        <h3>What Can I Delete?</h3>
         <p>Check a resource or compare rollback policies.</p>
         {[
           "Why keep legacy-sessions?",
@@ -114,7 +114,7 @@ function Receipt() {
   return (
     <>
       <details>
-        <summary>View evidence · {name.replaceAll("_", " ")}</summary>
+        <summary>View Evidence · {name.replaceAll("_", " ")}</summary>
         <Streamdown mode="static">{body || "Resource not found"}</Streamdown>
       </details>
       {policy?.ok && (
@@ -127,7 +127,7 @@ function Receipt() {
             )
           }
         >
-          Preview in table →
+          Preview in Table →
         </button>
       )}
     </>

@@ -42,7 +42,7 @@ function Trail({
           <div key={w}>
             <div className="trailhead">
               <strong>{w}</strong>
-              <span>Deployment history</span>
+              <span>Deployment History</span>
             </div>
             <div className="track">
               {versions.map((v) => {
@@ -98,6 +98,7 @@ function Trail({
   );
 }
 export function List({
+  showAll,
   data,
   rule,
   apply,
@@ -107,11 +108,12 @@ export function List({
   data: Inventory;
   rule: Rule;
   apply: (r: Rule) => void;
+  showAll: boolean;
   before: Row[];
   rows: Row[];
 }) {
   const [term, search] = useState(""),
-    [all, show] = useState(false);
+    [all, show] = useState(showAll);
   const candidates = rows
     .map((r, i) => ({ ...r, prior: before[i].verdict }))
     .filter(
@@ -121,6 +123,8 @@ export function List({
     );
   candidates.sort(
     (a, b) =>
+      Number(a.verdict === Verdict.Current) -
+        Number(b.verdict === Verdict.Current) ||
       Number(!a.hits.length) - Number(!b.hits.length) ||
       Number(b.hits.some((h) => h.depth === 3)) -
         Number(a.hits.some((h) => h.depth === 3)) ||
@@ -161,7 +165,7 @@ export function List({
       <div className="list">
         <div className="row head">
           <b>Resource</b>
-          <b>Latest binding</b>
+          <b>Latest Binding</b>
           <b>Decision</b>
         </div>
         {candidates.map((r) => {

@@ -93,8 +93,6 @@ a:hover {
 }
 header,
 nav,
-.heading,
-.policy,
 .search,
 label,
 .row span,
@@ -143,7 +141,6 @@ main:has(#root:only-child) {
   max-width: 1200px;
   margin: auto;
 }
-.heading,
 .search {
   justify-content: space-between;
 }
@@ -154,16 +151,17 @@ main:has(#root:only-child) {
 #root > p[role="alert"] {
   color: #963c09;
 }
-.policy {
-  margin: 16px 0;
-  border-block: 1px solid var(--line);
-  padding: 12px var(--inset);
-  flex-wrap: wrap;
-  color: #525252;
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
-.policy strong {
-  margin-right: 6px;
-  color: var(--ink);
+.preview button {
+  min-height: 26px;
+  padding: 2px 8px;
 }
 select {
   max-width: 100%;
@@ -185,7 +183,6 @@ select option {
   color: var(--ink);
   background: white;
 }
-.policy button,
 #agent-app #ns-newchat {
   border: none;
   background: none;
@@ -193,7 +190,7 @@ select option {
   padding: 6px;
 }
 .search {
-  margin-bottom: 12px;
+  margin: 18px 0 12px;
   color: #525252;
 }
 .search label:first-child {
@@ -221,8 +218,7 @@ select option {
   width: 14px;
   height: 14px;
 }
-.list,
-.policy {
+.list {
   margin-inline: calc(-1 * var(--inset));
 }
 .list {
@@ -243,7 +239,7 @@ select option {
   min-height: 52px;
 }
 .head {
-  background: #f8f8f8;
+  background: #fff;
   min-height: 36px;
   padding-block: 9px;
   border: 0;
@@ -369,11 +365,9 @@ code {
   font-size: 11px;
   line-height: 16px;
 }
-.reason strong,
-.note strong {
+.reason strong {
   color: var(--ink);
 }
-#root .note,
 .list p {
   margin: 16px 0;
   font-size: 12px;
@@ -647,13 +641,6 @@ summary {
   .trail {
     padding: 15px var(--inset);
   }
-  .policy {
-    gap: 5px;
-  }
-  .policy strong,
-  .policy > svg {
-    display: none;
-  }
 }
 @media (max-width: 900px) {
   main {
@@ -705,18 +692,6 @@ summary {
   }
   .head {
     min-height: 32px;
-  }
-  .policy {
-    margin-block: 14px;
-    font-size: 12px;
-  }
-  .policy select {
-    padding: 5px 19px 5px 4px;
-    background-position: right 3px center;
-    max-width: 47%;
-  }
-  .policy span {
-    display: none;
   }
   .search {
     font-size: 12px;

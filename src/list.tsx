@@ -98,7 +98,6 @@ function Trail({
   );
 }
 export function List({
-  showAll,
   data,
   rule,
   apply,
@@ -108,12 +107,11 @@ export function List({
   data: Inventory;
   rule: Rule;
   apply: (r: Rule) => void;
-  showAll: boolean;
   before: Row[];
   rows: Row[];
 }) {
   const [term, search] = useState(""),
-    [all, show] = useState(showAll);
+    [all, show] = useState(true);
   const candidates = rows
     .map((r, i) => ({ ...r, prior: before[i].verdict }))
     .filter(

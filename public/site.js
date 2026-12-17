@@ -1,4 +1,12 @@
+import { mountPicker } from "./model-picker.js";
 import { boot } from "./runtime/index.js";
+import { OtariConnect } from "./runtime/otari-connect.js";
+
+// Use one fixed authorization origin for PKCE, issuer validation and exchange.
+OtariConnect.ISSUER = "https://api.otari.ai";
+OtariConnect.AUTHORIZE_URL =
+  OtariConnect.ISSUER + "/api/v1/oauth/apps/authorize";
+OtariConnect.TOKEN_URL = OtariConnect.ISSUER + "/api/v1/oauth/apps/token";
 const privateView = /^\/private(?:\/|$)/.test(location.pathname);
 const draftKey = privateView ? "private-question" : "pending-question";
 let approved = false;
@@ -36,7 +44,11 @@ boot("#agent-app", {
   })
   .catch((error) => {
     console.error(error);
-    status.textContent = "Agent unavailable. Reload to retry.";
+    status.textContent = "Couldn’t load chat. ";
+    const retry = document.createElement("button");
+    retry.textContent = "Retry";
+    retry.onclick = () => location.reload();
+    status.append(retry);
   });
 
 function mountComposer(engine) {
@@ -49,14 +61,6 @@ function mountComposer(engine) {
     msgs = $("#ns-msgs");
   const connected = !!engine.byokKey && engine.byokKey !== "demo";
   settings.open = false;
-  settings.querySelector("summary").textContent = "Model Settings";
-  const help = $(".ns-key-help"),
-    guides = document.createElement("details");
-  guides.innerHTML = "<summary>How to get an API key</summary>";
-  help.before(guides);
-  guides.append(help);
-  const tools = $(".ns-action-status");
-  if (tools) settings.querySelector(".ns-settings-body").append(tools);
   msgs.firstElementChild.hidden = true;
   original.id = "runtime-input";
   submit.id = "runtime-submit";
@@ -83,10 +87,13 @@ function mountComposer(engine) {
     ? $("#ns-model").value.split("/").pop() || "Model Settings"
     : "Connect Model";
   model.title = "Model Settings";
-  model.onclick = () => {
-    settings.open = !settings.open;
-    if (settings.open) $("#ns-key").focus();
-  };
+  const openPicker = mountPicker(
+    settings,
+    model,
+    draft,
+    connected,
+    privateView,
+  );
   bar.append(draft, model, hint, send);
   let assessment;
   const evidence = new Map();
@@ -100,11 +107,6 @@ function mountComposer(engine) {
     if (detail.name === "compare_policy")
       assessment = detail.result.ok ? detail.result : null;
   });
-  const initialHint = $("#ns-profile-hint");
-  if (!connected && initialHint.textContent.includes("To start,"))
-    initialHint.textContent = privateView
-      ? "Your selected model receives your question and private resource and Worker names."
-      : "Your provider receives your question and the example data used to answer it.";
   let abort,
     stopping = false,
     last = "",
@@ -154,7 +156,7 @@ function mountComposer(engine) {
       : active
         ? esc
           ? "Esc again to stop"
-          : "Working…"
+          : ""
         : "";
     model.disabled = active;
     draft.style.height = "auto";
@@ -171,8 +173,7 @@ function mountComposer(engine) {
     if (active && !draft.value.trim()) return cancel();
     if (!connected) {
       sessionStorage.setItem(draftKey, draft.value);
-      settings.open = true;
-      $("#ns-key").focus();
+      openPicker();
       return;
     }
     if (privateView && !approved) {

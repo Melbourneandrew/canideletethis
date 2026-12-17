@@ -1,16 +1,19 @@
+import { watchStatus, connectionIssue } from "./chat-status.js";
 import { mountPicker } from "./model-picker.js";
-import { boot } from "./runtime/index.js";
-import { OtariConnect } from "./runtime/otari-connect.js";
+import { boot } from "/runtime/index.js";
+import { OtariConnect } from "/runtime/otari-connect.js";
 
 // Use one fixed authorization origin for PKCE, issuer validation and exchange.
 OtariConnect.ISSUER = "https://api.otari.ai";
 OtariConnect.AUTHORIZE_URL =
   OtariConnect.ISSUER + "/api/v1/oauth/apps/authorize";
 OtariConnect.TOKEN_URL = OtariConnect.ISSUER + "/api/v1/oauth/apps/token";
+OtariConnect.SUGGESTED_LIMIT = "0.10";
+OtariConnect.SUGGESTED_EXPIRATION = "1-hour";
 const privateView = /^\/private(?:\/|$)/.test(location.pathname);
 const draftKey = privateView ? "private-question" : "pending-question";
 let approved = false;
-const base = new URL("./", import.meta.url);
+const base = new URL("/", import.meta.url);
 const status = document.querySelector("#status");
 boot("#agent-app", {
   originUrl: base.href,
@@ -61,7 +64,12 @@ function mountComposer(engine) {
     msgs = $("#ns-msgs");
   const connected = !!engine.byokKey && engine.byokKey !== "demo";
   settings.open = false;
-  msgs.firstElementChild.hidden = true;
+  // At boot the runtime adds a greeting and, after OAuth, a setup message.
+  // The welcome screen and model picker already carry these states.
+  msgs.querySelectorAll(".ns-msg.bot").forEach((message) => {
+    message.hidden = true;
+  });
+  watchStatus(msgs);
   original.id = "runtime-input";
   submit.id = "runtime-submit";
   original.hidden = submit.hidden = true;
@@ -87,14 +95,10 @@ function mountComposer(engine) {
     ? $("#ns-model").value.split("/").pop() || "Model Settings"
     : "Connect Model";
   model.title = "Model Settings";
-  const openPicker = mountPicker(
-    settings,
-    model,
-    draft,
-    connected,
-    privateView,
-  );
   bar.append(draft, model, hint, send);
+  const openPicker = mountPicker(settings, model, connected, () =>
+    sessionStorage.setItem(draftKey, draft.value),
+  );
   let assessment;
   const evidence = new Map();
   window.addEventListener("evidence", ({ detail }) => {
@@ -189,6 +193,7 @@ function mountComposer(engine) {
         return;
       approved = true;
     }
+    sessionStorage.removeItem(draftKey);
     original.value = draft.value;
     submit.click();
     if (active && original.value === "") {
@@ -310,12 +315,19 @@ function mountComposer(engine) {
       const notice = document.createElement("div"),
         retry = document.createElement("button");
       notice.className = "turn-note";
+      const issue = failed && !stopping && connectionIssue(tail.textContent);
       notice.textContent = stopping
         ? "Stopped"
-        : tail.textContent.replace(/^⚠️?\s*/, "");
+        : issue || tail.textContent.replace(/^⚠️?\s*/, "");
       retry.className = "retry";
-      retry.textContent = "Retry";
+      retry.textContent = issue ? "Switch Model" : "Retry";
       retry.onclick = () => {
+        if (issue) {
+          if (!draft.value) draft.value = last;
+          render();
+          openPicker();
+          return;
+        }
         if (!draft.value) {
           draft.value = last;
           render();

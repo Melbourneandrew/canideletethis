@@ -14,7 +14,9 @@ The button deploys a public synthetic inventory with 35 resources and 47 Workers
 2. Ask “Keep one prior deployment. What changes?” The agent flags legacy-sessions for review because deleting it would block rollback to v42.
 3. Ask “Also pin auth-api v42.” The agent recommends keeping the namespace. The inventory always shows the baseline while chat compares scenarios.
 
-The table works without a key. For natural-language comparisons, select **Connect Model** and use your own tool-capable model via Otari, OpenRouter or a compatible router. The browser sends questions and sample evidence to that provider. Saved profiles may persist on the device. Delete them on shared machines.
+The table works without a key. For chat, open **Connect Model**. Sign in with **Otari** or **OpenRouter**, or expand **Use an API Key** to enter a key, model and provider URL. Check the destination before connecting. The browser sends your question and the relevant evidence directly to your provider.
+
+The Otari sign-in suggests a $0.10 spending limit and a one-hour expiry. The limit caps spending from your existing balance. A zero balance may cause an HTTP 402 response. Select **Switch Model** to keep your question while changing providers. Open **Use an API Key** to forget a saved connection in this browser. To revoke an Otari key, use [Otari’s key manager](https://otari.ai/dashboard/keys).
 
 Ask “Keep one previous deployment everywhere, but let me roll back auth-api to v42. Which resources does that protect?” The agent turns a global rule and a named exception into arguments for the same decision engine the table uses. Expand View Evidence to inspect the tool result. Check the displayed scope before relying on generated prose. If no fresh result appears, check the deployment history directly.
 

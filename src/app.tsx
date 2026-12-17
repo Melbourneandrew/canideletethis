@@ -38,10 +38,11 @@ function mount(data: Inventory) {
   setSnapshot(data);
   root.render(<Console data={data} />);
   import("./receipt.tsx").then((m) => m.mount(data));
-  const script = document.createElement("script");
-  script.type = "module";
-  script.src = "/site.js";
-  document.body.append(script);
+  import("./chat/site.js").catch(() => {
+    const status = document.querySelector("#status");
+    if (status)
+      status.textContent = "Chat couldn’t load. Reload the page to try again.";
+  });
 }
 if (live) {
   fetch("/private/snapshot", { cache: "no-store", redirect: "error" })

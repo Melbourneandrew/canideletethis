@@ -732,9 +732,9 @@ summary {
 }
 #agent-app #model-picker {
   position: absolute;
-  inset: auto 14px 126px;
+  inset: auto 14px var(--picker-bottom, 126px);
   z-index: 5;
-  max-height: calc(100% - 140px);
+  max-height: calc(100% - var(--picker-bottom, 126px) - 14px);
   overflow: auto;
   scrollbar-width: thin;
   background: white;
@@ -770,30 +770,37 @@ summary {
   background-position: center;
 }
 #model-picker .ns-settings-body {
-  padding: 0 16px 14px;
-  gap: 10px;
+  padding: 0 8px 8px;
+  gap: 0;
 }
-#model-picker .providers {
-  display: grid;
-  gap: 6px;
+#model-picker #ns-in-use {
+  padding: 0 8px 9px;
+  font-size: 12px;
+  color: var(--low);
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 #model-picker .providers:empty,
-#model-picker .ns-or,
-#model-picker .ns-key-help[hidden],
-#model-picker details:has(> .ns-key-help[hidden]) {
+#model-picker .picker-hidden,
+#model-picker #ns-router-hint:not(.warn) {
   display: none;
 }
 #model-picker button,
 #model-picker label input,
 #model-picker label select {
   font: inherit;
-  min-height: 35px;
+  min-height: 36px;
   border-radius: 7px;
   border: 1px solid #ddd;
-  background: white;
+  background-color: white;
   color: var(--ink);
-  padding: 7px 10px;
+  padding: 7px 9px;
   min-width: 0;
+}
+#model-picker label input,
+#model-picker label select {
+  font-size: 13px;
+  width: 100%;
 }
 #model-picker label select {
   padding-right: 30px;
@@ -801,37 +808,63 @@ summary {
 #model-picker label {
   align-items: stretch;
   min-width: 0;
-  gap: 5px;
+  gap: 4px;
   font-size: 12px;
 }
-#model-picker label:has(#ns-key) {
-  margin-top: 3px;
-}
-#model-picker .providers button {
+#model-picker .providers button,
+#model-picker .ns-settings-advanced > summary {
   display: flex;
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  font-weight: 480;
+  min-height: 38px;
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 460;
+  border: 0;
+  color: var(--ink);
+  border-radius: 6px;
+  list-style: none;
+}
+#model-picker summary::-webkit-details-marker {
+  display: none;
 }
 #model-picker .providers button:after {
   content: "↗";
+  width: 14px;
+  font-size: 15px;
   color: var(--low);
 }
-#model-picker button:hover {
+#model-picker .ns-settings-advanced > summary:after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: -3px 4px 0 0;
+  border: solid var(--low);
+  border-width: 0 1.3px 1.3px 0;
+  transform: rotate(45deg);
+}
+#model-picker .ns-settings-advanced[open] > summary:after {
+  transform: rotate(225deg);
+  margin-top: 3px;
+}
+#model-picker button:hover,
+#model-picker .ns-settings-advanced > summary:hover {
   background: var(--hover);
 }
-#model-picker .manual-key {
+#model-picker .saved-connection:has(button[hidden]) {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+#model-picker .saved-connection {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: end;
 }
-#model-picker .manual-key button {
+#model-picker #ns-delete-profile {
   align-self: end;
-}
-#model-picker .ns-action-status {
-  padding: 0 !important;
+  font-size: 12px;
 }
 #agent-app:has(#model-picker[open]) #receipt:has(h3) {
   visibility: hidden;
@@ -839,12 +872,6 @@ summary {
 #model-picker button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-@media (max-width: 900px) {
-  #agent-app #model-picker {
-    bottom: 142px;
-    max-height: calc(100% - 152px);
-  }
 }
 #model-picker #ns-apply {
   width: 100%;
@@ -859,24 +886,20 @@ summary {
   border: none;
   margin: 0;
 }
-#model-picker details summary {
-  padding: 0;
-  font-size: 12px;
-}
 #model-picker .ns-settings-advanced-body {
-  padding-top: 10px;
+  padding: 4px 8px 8px;
   gap: 10px;
 }
-#model-picker .model-privacy {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-  margin: 0;
-  color: var(--low);
+#model-picker .ns-settings-advanced a {
   font-size: 12px;
-  line-height: 1.45;
+  font-weight: 460;
+  color: var(--low);
 }
 #model-picker .warn {
   color: #a23922;
+}
+#model-picker #ns-profile-hint {
+  padding: 7px 8px 4px;
 }
 #model-picker .ns-hint {
   font-size: 12px;

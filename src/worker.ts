@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 import { Snapshot } from "./domain.ts";
 type Env = {
   ASSETS: { fetch: (url: string) => Promise<Response> };
+  PRIVATE_HOST?: string;
   ACCESS_TEAM?: string;
   ACCESS_AUD?: string;
   PRIVATE_STORE?: {
@@ -22,6 +23,7 @@ const privatePage = Effect.fn("privatePage")(function* (
     token = req.headers.get("Cf-Access-Jwt-Assertion"),
     audience = env.ACCESS_AUD;
   if (
+    (env.PRIVATE_HOST && url.hostname !== env.PRIVATE_HOST) ||
     !token ||
     !audience ||
     !env.ACCESS_TEAM ||

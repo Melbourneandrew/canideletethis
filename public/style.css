@@ -8,6 +8,7 @@
   box-sizing: border-box;
 }
 :root {
+  --inset: clamp(18px, 2vw, 32px);
   --line: #e5e5e5;
   --low: #696969;
   --hover: #f7f7f7;
@@ -103,7 +104,7 @@ label,
   gap: 8px;
 }
 header {
-  padding: 0 clamp(18px, 2.6vw, 46px);
+  padding: 0 var(--inset);
   border-bottom: 1px solid var(--line);
   height: 54px;
   font-size: 14px;
@@ -133,7 +134,7 @@ main:has(#root:only-child) {
   overflow: auto;
 }
 #root {
-  padding: 26px clamp(18px, 2.6vw, 46px);
+  padding: 20px var(--inset);
 }
 #assistant {
   border-left: 1px solid var(--line);
@@ -154,9 +155,9 @@ main:has(#root:only-child) {
   color: #963c09;
 }
 .policy {
-  margin: 25px 0 20px;
+  margin: 16px 0;
   border-block: 1px solid var(--line);
-  padding: 14px 0;
+  padding: 12px var(--inset);
   flex-wrap: wrap;
   color: #525252;
 }
@@ -220,6 +221,10 @@ select option {
   width: 14px;
   height: 14px;
 }
+.list,
+.policy {
+  margin-inline: calc(-1 * var(--inset));
+}
 .list {
   border-block: 1px solid var(--line);
   overflow: hidden;
@@ -229,7 +234,7 @@ select option {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(124px, 0.72fr);
   width: 100%;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 14px var(--inset);
   text-align: left;
   align-items: center;
   border: 0;
@@ -292,7 +297,7 @@ code {
   background: #c6941c;
 }
 .trail {
-  padding: 18px 40px 20px;
+  padding: 14px var(--inset) 18px calc(var(--inset) + 23px);
   background: #fff;
   border-top: 1px solid #eeeeee;
   color: #585858;
@@ -634,14 +639,13 @@ summary {
 }
 @media (max-width: 1060px) {
   .row {
-    padding-inline: 10px;
     grid-template-columns: 1.5fr 1fr 0.8fr;
   }
   .row span:first-child {
     gap: 5px;
   }
   .trail {
-    padding: 15px;
+    padding: 15px var(--inset);
   }
   .policy {
     gap: 5px;
@@ -671,15 +675,15 @@ summary {
   }
 }
 @media (max-width: 580px) {
-  header {
-    padding: 0 12px;
+  :root {
+    --inset: 12px;
   }
   nav a:first-child {
     display: none;
   }
 
   #root {
-    padding: 16px 12px;
+    padding: 16px var(--inset);
   }
   .row {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -703,7 +707,7 @@ summary {
     min-height: 32px;
   }
   .policy {
-    margin: 16px 0;
+    margin-block: 14px;
     font-size: 12px;
   }
   .policy select {

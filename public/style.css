@@ -293,7 +293,7 @@ code {
 }
 .trail {
   padding: 18px 40px 20px;
-  background: #fafafa;
+  background: #fff;
   border-top: 1px solid #eeeeee;
   color: #585858;
   font-size: 12px;
@@ -344,7 +344,7 @@ code {
   height: 10px;
   background: #fff;
   border: 2px solid #bababa;
-  box-shadow: 0 0 0 3px #fafafa;
+  box-shadow: 0 0 0 3px #fff;
 }
 .track .linked i {
   background: #e86a18;

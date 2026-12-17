@@ -65,9 +65,9 @@ function mountComposer(engine) {
   fresh.removeAttribute("style");
   fresh.title = "New Chat";
   fresh.setAttribute("aria-label", fresh.title);
-  fresh.innerHTML =
-    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 5l3 3M9 15l1-4 9-9 3 3-9 9z"/></svg>';
-  $(".bar").append(fresh);
+  fresh.textContent = "New Chat";
+  fresh.hidden = true;
+  msgs.before(fresh);
   bar.before($("#receipt"));
   const draft = document.createElement("textarea"),
     send = document.createElement("button"),
@@ -118,6 +118,7 @@ function mountComposer(engine) {
   const stream = engine.streamTurn.bind(engine);
   engine.streamTurn = (question, options) => {
     assessment = null;
+    fresh.hidden = false;
     last = question;
     abort = new AbortController();
     draft.value = "";
@@ -261,6 +262,7 @@ function mountComposer(engine) {
     render();
   }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
   fresh.onclick = () => {
+    fresh.hidden = true;
     settings.open = false;
     draft.value = "";
     sessionStorage.removeItem("pending-question");

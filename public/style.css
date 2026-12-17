@@ -8,13 +8,13 @@
   box-sizing: border-box;
 }
 :root {
-  --line: #e5e4e1;
-  --low: #6d6b66;
-  --warm: #f7f7f5;
-  --ink: #21211f;
+  --line: #e5e5e5;
+  --low: #696969;
+  --hover: #f7f7f7;
+  --ink: #212121;
   --orange: #c64e0e;
   --ns-font: Inter, system-ui, sans-serif;
-  --ns-primary: #242422;
+  --ns-primary: #242424;
   --ns-fg: var(--ink);
   --ns-border: var(--line);
   --ns-muted: var(--low);
@@ -63,7 +63,7 @@ select {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  border: 1px solid #dededb;
+  border: 1px solid #dedede;
   border-radius: 6px;
   cursor: pointer;
   background: white;
@@ -73,13 +73,13 @@ select {
 }
 button:hover:enabled,
 select:hover {
-  background: var(--warm);
+  background-color: var(--hover);
 }
 button:disabled {
   cursor: default;
 }
 :focus-visible {
-  outline: 2px solid #ad6639;
+  outline: 2px solid #737373;
   outline-offset: 1px;
 }
 a {
@@ -97,7 +97,6 @@ nav,
 .search,
 label,
 .row span,
-.bar,
 .trailhead {
   display: flex;
   align-items: center;
@@ -114,7 +113,7 @@ header strong {
   font-size: 15px;
 }
 nav {
-  color: #686762;
+  color: #666666;
   font-size: 13px;
   margin-left: auto;
   gap: 21px;
@@ -159,7 +158,7 @@ main:has(#root:only-child) {
   border-block: 1px solid var(--line);
   padding: 14px 0;
   flex-wrap: wrap;
-  color: #55534f;
+  color: #525252;
 }
 .policy strong {
   margin-right: 6px;
@@ -167,9 +166,26 @@ main:has(#root:only-child) {
 }
 select {
   max-width: 100%;
+  color-scheme: light;
+  color: var(--ink);
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23666' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 8px center;
+  background-repeat: no-repeat;
+}
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+    background-image: none;
+  }
+}
+select option {
+  color: var(--ink);
+  background: white;
 }
 .policy button,
-.bar button {
+#agent-app #ns-newchat {
   border: none;
   background: none;
   color: var(--low);
@@ -177,18 +193,18 @@ select {
 }
 .search {
   margin-bottom: 12px;
-  color: #52514d;
+  color: #525252;
 }
 .search label:first-child {
-  border: 1px solid #dededb;
+  border: 1px solid #dedede;
   padding: 6px 9px;
   border-radius: 6px;
   width: min(52%, 260px);
-  color: #86847e;
+  color: #838383;
 }
 .search label:first-child:focus-within,
 .ns-inputbar:focus-within {
-  border-color: #999892 !important;
+  border-color: #999999 !important;
 }
 .search input[type="search"] {
   outline: none;
@@ -222,18 +238,18 @@ select {
   min-height: 52px;
 }
 .head {
-  background: #f8f8f7;
+  background: #f8f8f8;
   min-height: 36px;
   padding-block: 9px;
   border: 0;
-  color: #686762;
+  color: #666666;
   font-size: 12px;
 }
 .head b {
   font-weight: 510;
 }
 .row svg {
-  color: #797873;
+  color: #777777;
 }
 .row span:first-child {
   gap: 9px;
@@ -261,7 +277,7 @@ code {
 }
 .state:before {
   content: "";
-  background: #97948f;
+  background: #949494;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -277,9 +293,9 @@ code {
 }
 .trail {
   padding: 18px 40px 20px;
-  background: #fafaf9;
-  border-top: 1px solid #efeeec;
-  color: #595852;
+  background: #fafafa;
+  border-top: 1px solid #eeeeee;
+  color: #585858;
   font-size: 12px;
 }
 .trailhead {
@@ -304,7 +320,7 @@ code {
   font-weight: 450;
 }
 .track button:hover:enabled {
-  background: #eeedea;
+  background: #ededed;
 }
 .track button:before {
   content: "";
@@ -312,7 +328,7 @@ code {
   left: 0;
   right: 0;
   height: 1px;
-  background: #d3d2cd;
+  background: #d2d2d2;
   top: 50%;
 }
 .track button:first-child:before {
@@ -327,8 +343,8 @@ code {
   width: 10px;
   height: 10px;
   background: #fff;
-  border: 2px solid #bbb9b4;
-  box-shadow: 0 0 0 3px #fafaf9;
+  border: 2px solid #bababa;
+  box-shadow: 0 0 0 3px #fafafa;
 }
 .track .linked i {
   background: #e86a18;
@@ -338,7 +354,7 @@ code {
   color: #ae440c !important;
 }
 .pinned {
-  background: #fff2e8 !important;
+  background: #efefef !important;
 }
 .track span,
 .track small {
@@ -367,12 +383,15 @@ code {
   flex-direction: column;
   position: relative;
 }
-.bar {
-  padding: 26px 18px 10px 24px;
-  font-size: 14px;
+#agent-app #ns-newchat {
+  align-self: flex-end;
+  margin: 12px 14px 0;
+  font-size: 12px;
+  font-weight: 500;
 }
-.bar button {
-  margin-left: auto;
+#agent-app #ns-newchat:enabled:hover {
+  background: var(--hover);
+  color: var(--ink);
 }
 #agent-app,
 [data-ns-slot="chat"] {
@@ -396,8 +415,8 @@ code {
   letter-spacing: -0.012em;
 }
 #agent-app .ns-msg.user {
-  background: #f4f4f2;
-  border: 1px solid #ebeae7;
+  background: #f4f4f4;
+  border: 1px solid #eaeaea;
   color: var(--ink);
   outline: none;
   border-radius: 10px;
@@ -412,7 +431,7 @@ code {
   flex: none;
   margin: 14px;
   padding: 11px 11px 9px;
-  border: 1px solid #dcdad6;
+  border: 1px solid #dadada;
   border-radius: 13px;
   box-shadow: 0 1px 4px #0000000a;
   align-items: center;
@@ -431,7 +450,7 @@ code {
 }
 #agent-app #provider {
   background: none;
-  color: #5a5955;
+  color: #585858;
   font-weight: 470;
   padding: 3px;
   max-width: 65%;
@@ -461,7 +480,7 @@ code {
   width: 28px;
   padding: 0;
   border-radius: 100%;
-  background: #20201f;
+  background: #202020;
   position: relative;
 }
 #ns-send.send:before {
@@ -481,7 +500,7 @@ code {
 }
 #agent-app #ns-send.stop,
 #agent-app #ns-send.pending {
-  border: 1px solid #d8d7d3;
+  border: 1px solid #d7d7d7;
   background: white;
 }
 .stop:after {
@@ -510,7 +529,7 @@ code {
   margin: 0 20px;
   max-height: 32%;
   overflow: auto;
-  color: #565550;
+  color: #525252;
   font-size: 12px;
 }
 #receipt:empty {
@@ -549,10 +568,10 @@ code {
 #receipt button:hover,
 .retry:hover,
 #agent-app #provider:hover {
-  background: var(--warm);
+  background: var(--hover);
 }
 #receipt svg {
-  color: #989590;
+  color: #949494;
 }
 summary {
   cursor: pointer;
@@ -688,7 +707,8 @@ summary {
     font-size: 12px;
   }
   .policy select {
-    padding: 5px 2px;
+    padding: 5px 19px 5px 4px;
+    background-position: right 3px center;
     max-width: 47%;
   }
   .policy span {
@@ -730,7 +750,7 @@ summary {
   font-size: 12px;
 }
 #agent-app .ns-start-actions button:hover {
-  background: var(--warm);
+  background: var(--hover);
 }
 #agent-app #ns-apply {
   grid-column: 1/-1;
@@ -762,4 +782,13 @@ summary {
 }
 #agent-app #provider:disabled:after {
   display: none;
+}
+
+#agent-app .ns-settings-body select {
+  padding-right: 30px;
+}
+#agent-app {
+  --ns-primary: #242424 !important;
+  --ns-muted: var(--low) !important;
+  --ns-border: var(--line) !important;
 }

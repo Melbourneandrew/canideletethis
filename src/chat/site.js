@@ -1,3 +1,8 @@
+import {
+  requestedScope,
+  policyPrompt,
+  selectComparison,
+} from "./policy-turn.ts";
 import { watchStatus, connectionIssue } from "./chat-status.js";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -26,28 +31,6 @@ boot("#agent-app", {
 })
   .then(({ engine }) => {
     stopWatching?.();
-    // Keep structured policy context, never the model's previous answer as evidence.
-    let previous;
-    window.addEventListener("discard-result", () => {
-      previous = undefined;
-    });
-    window.addEventListener("evidence", ({ detail }) => {
-      if (detail.name === "compare_policy" && detail.result.ok)
-        previous = { depth: detail.result.depth, pin: detail.result.pin };
-    });
-    document.querySelector("#ns-newchat").addEventListener("click", () => {
-      previous = undefined;
-    });
-    const turn = engine.streamTurn.bind(engine);
-    engine.streamTurn = (question, options) => {
-      engine.resetHistory();
-      const rule = previous ?? { depth: 3, pin: "" };
-      const context =
-        "Previous comparison: " +
-        JSON.stringify(rule) +
-        ". Use a fresh tool result. Preserve prior constraints unless changed. Ask for clarification if a version is ambiguous. ";
-      return turn(context + "Operator request: " + question, options);
-    };
     mountComposer(engine);
     status.hidden = true;
   })
@@ -115,17 +98,23 @@ function mountComposer(engine) {
   const openPicker = mountPicker(settings, model, connected, () =>
     sessionStorage.setItem(draftKey, draft.value),
   );
-  let assessment;
+  // Only a completed turn can change the conversation's comparison scope.
+  let previous, lastRead;
+  const comparisons = [];
   const evidence = new Map();
   window.addEventListener("evidence", ({ detail }) => {
     if (!active || stopping) return;
-    if (detail.result.ok && detail.name === "inventory") {
+    if (detail.name === "compare_policy") {
+      comparisons.push(detail);
+      return;
+    }
+    if (!detail.result.ok) return;
+    lastRead = detail;
+    if (detail.name === "inventory") {
       for (const row of detail.result.resources) evidence.set(row.name, row);
     }
-    if (detail.result.ok && detail.name === "inspect_resource")
+    if (detail.name === "inspect_resource")
       evidence.set(detail.result.name, detail.result);
-    if (detail.name === "compare_policy")
-      assessment = detail.result.ok ? detail.result : null;
   });
   let abort,
     stopping = false,
@@ -144,10 +133,16 @@ function mountComposer(engine) {
       signal: opts.signal ? AbortSignal.any([signal, opts.signal]) : signal,
     });
   };
+  function clearEvidence() {
+    evidence.clear();
+    comparisons.length = 0;
+    lastRead = undefined;
+    window.dispatchEvent(new Event("discard-result"));
+  }
   const stream = engine.streamTurn.bind(engine);
   engine.streamTurn = (question, options) => {
-    evidence.clear();
-    assessment = null;
+    clearEvidence();
+    engine.resetHistory();
     fresh.hidden = false;
     last = question;
     abort = new AbortController();
@@ -155,7 +150,7 @@ function mountComposer(engine) {
     active = true;
     msgs.querySelectorAll(".retry").forEach((e) => e.remove());
     render();
-    return stream(question, options);
+    return stream(policyPrompt(question, previous), options);
   };
   function render() {
     const stop = active && !draft.value.trim();
@@ -213,8 +208,7 @@ function mountComposer(engine) {
     original.value = draft.value;
     submit.click();
     if (active && original.value === "") {
-      evidence.clear();
-      assessment = null;
+      clearEvidence();
       last += "\n" + draft.value;
       draft.value = "";
     }
@@ -258,9 +252,22 @@ function mountComposer(engine) {
     esc = null;
     const tail = msgs.lastElementChild,
       failed = tail?.textContent.startsWith("⚠");
-    if (!stopping && !failed && assessment && tail?.matches(".ns-msg.bot")) {
-      // Render the policy tool's final decision, excluding superseded model prose.
-      const { depth, pin, decision } = assessment;
+    const complete = !stopping && !failed && tail?.matches(".ns-msg.bot");
+    const scope = requestedScope(last, previous);
+    const selected = selectComparison(comparisons, scope);
+    const mismatch =
+      !selected && (comparisons.length > 0 || scope.depth !== undefined);
+    if (complete && !mismatch && (selected || lastRead)) {
+      window.dispatchEvent(
+        new CustomEvent("review-evidence", { detail: selected ?? lastRead }),
+      );
+    }
+    if (complete && mismatch) {
+      tail.textContent =
+        "I couldn’t verify the requested rollback policy. Check the Worker name, version and number of prior deployments.";
+    } else if (complete && selected) {
+      const { depth, pin, decision } = selected.result;
+      previous = { depth, pin };
       tail.style.whiteSpace = "pre-line";
       const title = document.createElement("strong");
       title.textContent =
@@ -278,8 +285,7 @@ function mountComposer(engine) {
             ),
         ),
       );
-    }
-    if (!stopping && !failed && !assessment && tail?.matches(".ns-msg.bot")) {
+    } else if (complete) {
       const terms = new Set(last.toLowerCase().split(/[^a-z0-9_-]+/));
       const rows = [...evidence.values()];
       const named = rows.filter((r) => terms.has(r.name.toLowerCase()));
@@ -351,6 +357,8 @@ function mountComposer(engine) {
     render();
   }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
   fresh.onclick = () => {
+    previous = undefined;
+    clearEvidence();
     fresh.hidden = true;
     settings.open = false;
     draft.value = "";

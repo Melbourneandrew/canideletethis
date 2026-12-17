@@ -70,8 +70,18 @@ export function registerActions(
     "compare_policy",
     "Simulate protecting a number of PRIOR deployments per Worker. Current is always protected. Optionally also pin one exact version e.g. auth-api v42. Changes list rollback losses relative to keeping three. No changes are applied.",
     {
-      depth: { type: "integer", minimum: 0, maximum: 3 },
-      pin: { type: "string" },
+      depth: {
+        type: "integer",
+        minimum: 0,
+        maximum: 3,
+        description:
+          "Number of prior deployments to protect per Worker. Preserve the previous count when adding a pin.",
+      },
+      pin: {
+        type: "string",
+        description:
+          "Exact extra Worker version to preserve, e.g. auth-api v42. Pass it together with depth for an exception. Empty string means no pin.",
+      },
     },
     ["depth"],
     ({ depth, pin }) => {

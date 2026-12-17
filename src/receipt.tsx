@@ -41,8 +41,8 @@ function Receipt({ data }: { data: Inventory }) {
   }, []);
   useEffect(() => {
     const read = (e: Event) => set((e as CustomEvent<Evidence>).detail);
-    window.addEventListener("evidence", read);
-    return () => window.removeEventListener("evidence", read);
+    window.addEventListener("review-evidence", read);
+    return () => window.removeEventListener("review-evidence", read);
   }, []);
   if (started && !call) return null;
   if (!call)

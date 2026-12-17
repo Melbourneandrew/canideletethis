@@ -18,16 +18,20 @@ The table works without a key. For chat, open **Connect Model**. Sign in with **
 
 The Otari sign-in suggests a $0.10 spending limit and a one-hour expiry. The limit caps spending from your existing balance. A zero balance may cause an HTTP 402 response. Select **Switch Model** to keep your question while changing providers. Open **Use an API Key** to forget a saved connection in this browser. To revoke an Otari key, use [Otari’s key manager](https://otari.ai/dashboard/keys).
 
+OpenRouter starts with a [free model](https://openrouter.ai/google/gemma-4-31b-it:free) and requires a sign-in. For local inference, run the site and your OpenAI-compatible model on localhost. Some browsers block a hosted page from contacting a local server. If startup stalls on a saved connection, **Switch Model** reopens the picker and keeps your saved profiles.
+
 Ask “Keep one previous deployment everywhere, but let me roll back auth-api to v42. Which resources does that protect?” The agent turns a global rule and a named exception into arguments for the same decision engine the table uses. Expand View Evidence to inspect the tool result. Check the displayed scope before relying on generated prose. If no fresh result appears, check the deployment history directly.
 
 ## How to read decisions
 
 |Decision|Meaning|
 |---|---|
-|In use|A current Worker version has a binding. Traffic is unknown.|
-|Keep|A release protected by the policy references it.|
+|Delete|No binding was found in the inspected versions. Verify other clients, backups and retention before deleting.|
 |Review|Dropping the resource could cost an older rollback, or coverage is incomplete.|
-|Candidate|No binding was found in the versions inspected. Check other clients and retention first.|
+|Keep|Only older Worker versions reference it. A protected rollback needs it.|
+|In use|A current Worker version has a binding. Traffic is unknown.|
+
+The table puts red **Delete** recommendations first. Hover over a decision, focus a row with Tab or expand it to see the evidence. The agent protocol calls a deletion recommendation `Candidate`.
 
 This checks binding references in the current and up to three prior deployments of each listed Worker, including split traffic. It cannot establish that a resource is unused or guarantee a rollback will succeed. Review Pages, direct API clients, older deployments, custom domains, backups, retention, other accounts and anything outside the scope of your token. There is no delete operation.
 
@@ -35,7 +39,7 @@ This checks binding references in the current and up to three prior deployments 
 
 Use Node 24.12+ or 26 and npm. Run `npm ci`, `npm run check` and `npm run dev`. Run `npm run deploy` for your own Cloudflare account after checking the Worker name in wrangler.jsonc.
 
-The collector runs separately. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN through your shell’s secret manager. Restrict the token to one account with read access for Workers Scripts, Workers KV Storage, D1 and Workers R2 Storage. Run `npm run scan`. It writes inventory.private.json outside public/. Treat that file as sensitive. A failed scan may leave the previous file in place. Check asOf. Large or incomplete listings fail closed. A Worker with missing history suppresses candidate labels across the account.
+The collector runs separately. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN through your shell’s secret manager. Restrict the token to one account with read access for Workers Scripts, Workers KV Storage, D1 and Workers R2 Storage. Run `npm run scan`. It writes inventory.private.json outside public/. Treat that file as sensitive. A failed scan may leave the previous file in place. Check asOf. Large or incomplete listings fail closed. A Worker with missing history suppresses deletion recommendations across the account.
 
 ## Private review
 

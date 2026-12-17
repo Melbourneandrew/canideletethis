@@ -1,5 +1,9 @@
 import { watchStatus, connectionIssue } from "./chat-status.js";
-import { mountPicker } from "./model-picker.js";
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { SquarePen } from "lucide-react";
+import { decisionLabel, deletionSummary } from "../decisions.ts";
+import { mountPicker, watchStartup } from "./model-picker.js";
 import { boot } from "/runtime/index.js";
 import { OtariConnect } from "/runtime/otari-connect.js";
 
@@ -15,11 +19,13 @@ const draftKey = privateView ? "private-question" : "pending-question";
 let approved = false;
 const base = new URL("/", import.meta.url);
 const status = document.querySelector("#status");
+const stopWatching = watchStartup(status);
 boot("#agent-app", {
   originUrl: base.href,
   sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", base).href,
 })
   .then(({ engine }) => {
+    stopWatching?.();
     // Keep structured policy context, never the model's previous answer as evidence.
     let previous;
     window.addEventListener("discard-result", () => {
@@ -46,6 +52,7 @@ boot("#agent-app", {
     status.hidden = true;
   })
   .catch((error) => {
+    stopWatching?.();
     console.error(error);
     status.textContent = "Couldn’t load chat. ";
     const retry = document.createElement("button");
@@ -76,7 +83,13 @@ function mountComposer(engine) {
   fresh.removeAttribute("style");
   fresh.title = "New Chat";
   fresh.setAttribute("aria-label", fresh.title);
-  fresh.textContent = "New Chat";
+  createRoot(fresh).render(
+    createElement(SquarePen, {
+      size: 17,
+      strokeWidth: 1.75,
+      "aria-hidden": true,
+    }),
+  );
   fresh.hidden = true;
   msgs.before(fresh);
   bar.before($("#receipt"));
@@ -91,10 +104,13 @@ function mountComposer(engine) {
   model.id = "provider";
   hint.id = "progress";
   hint.role = "status";
-  model.textContent = connected
-    ? $("#ns-model").value.split("/").pop() || "Model Settings"
+  const modelId = $("#ns-model").value;
+  const modelName = document.createElement("span");
+  modelName.textContent = connected
+    ? modelId.split("/").pop() || "Model Settings"
     : "Connect Model";
-  model.title = "Model Settings";
+  model.append(modelName);
+  model.title = connected && modelId ? modelId : "Model Settings";
   bar.append(draft, model, hint, send);
   const openPicker = mountPicker(settings, model, connected, () =>
     sessionStorage.setItem(draftKey, draft.value),
@@ -257,7 +273,7 @@ function mountComposer(engine) {
         document.createTextNode(
           "\n\n" +
             decision.replaceAll(
-              /\. (?=Review |Keep |Retirement candidates)/g,
+              /\. (?=Review |Keep |No Worker bindings |No resources )/g,
               ".\n\n",
             ),
         ),
@@ -273,16 +289,12 @@ function mountComposer(engine) {
         for (const row of results) {
           const title = document.createElement("strong"),
             body = document.createElement("p");
-          title.textContent = row.name + " · " + row.verdict;
+          title.textContent = row.name + " · " + decisionLabel(row.verdict);
           const current = row.hits
             .filter((h) => h.depth === 0)
             .map((h) => h.target);
           body.textContent = current.length
-            ? "Keep it. " +
-              current.join(", ") +
-              " still uses this " +
-              row.kind +
-              " resource."
+            ? "Live Worker bindings include " + current.join(", ") + "."
             : row.hits.length
               ? "Keep it for rollback to " +
                 row.hits.map((h) => h.target).join(", ") +
@@ -300,11 +312,7 @@ function mountComposer(engine) {
           "Checked " +
           rows.length +
           " resources. " +
-          (candidates.length
-            ? "Candidates for review: " +
-              candidates.join(", ") +
-              ". Check direct clients, retention and backups first."
-            : "No candidates for review.");
+          deletionSummary(candidates);
       } else if (privateView)
         tail.textContent =
           "No verified result. Ask about a specific resource or rollback policy.";

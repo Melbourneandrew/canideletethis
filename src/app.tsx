@@ -25,7 +25,7 @@ function Console({ data }: { data: Inventory }) {
       </p>
       {data.gaps.length > 0 && (
         <p role="alert">
-          Coverage incomplete. No candidates. Missing history for{" "}
+          Coverage incomplete. No deletion recommendations. Missing history for{" "}
           {data.gaps.join(", ")}.
         </p>
       )}

@@ -15,3 +15,11 @@ test("credit and authorization failures offer a provider change, not a blind ret
   assert.match(connectionIssue("HTTP 401: Invalid API key"), /Reconnect/);
   assert.equal(connectionIssue("HTTP 503: Gateway unavailable"), null);
 });
+test("an unreachable local model offers the same provider switch", () => {
+  assert.match(
+    connectionIssue(
+      "Couldn’t connect to the local AI router at 127.0.0.1:8111.",
+    ),
+    /local network access/,
+  );
+});

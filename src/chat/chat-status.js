@@ -22,6 +22,8 @@ export function watchStatus(messages) {
 }
 
 export function connectionIssue(text) {
+  if (/connect to the local AI router/i.test(text))
+    return "Can’t reach the local model. Check that it’s running and that your browser allows local network access.";
   if (/HTTP 402/i.test(text)) {
     return /insufficient funds/i.test(text)
       ? "Your provider is out of credit. Add funds or switch models."

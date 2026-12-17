@@ -184,12 +184,6 @@ select option {
   color: var(--ink);
   background: white;
 }
-#agent-app #ns-newchat {
-  border: none;
-  background: none;
-  color: var(--low);
-  padding: 6px;
-}
 .search {
   margin: 18px 0 12px;
   color: #525252;
@@ -215,10 +209,13 @@ select option {
 }
 .list {
   margin-inline: calc(-1 * var(--inset));
-}
-.list {
   border-block: 1px solid var(--line);
-  overflow: hidden;
+}
+.resource {
+  position: relative;
+}
+.row:focus-visible {
+  outline-offset: -2px;
 }
 .row {
   display: grid;
@@ -269,7 +266,9 @@ code {
 .state {
   font-size: 12px;
   gap: 6px !important;
-  flex-wrap: wrap;
+  min-height: 22px;
+  width: fit-content;
+  cursor: help;
 }
 .state:before {
   content: "";
@@ -278,14 +277,38 @@ code {
   height: 7px;
   border-radius: 50%;
 }
-.Keep:before {
+.state[data-decision="Keep"]:before {
   background: #de702c;
 }
-.Candidate:before {
-  background: #348665;
+.state[data-decision="Delete"] {
+  color: #c62728;
+  font-weight: 550;
 }
-.Review:before {
+.state[data-decision="Delete"]:before {
+  background: currentColor;
+}
+.state[data-decision="Review"]:before {
   background: #c6941c;
+}
+.decision-tip {
+  position: absolute;
+  z-index: 2;
+  right: max(var(--inset), calc(21% - 92px));
+  bottom: calc(50% + 14px);
+  width: min(256px, calc(100% - 2 * var(--inset)));
+  padding: 9px 12px;
+  border-radius: 7px;
+  color: white;
+  background: var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 6px #0002;
+}
+.decision-tip[data-below="true"] {
+  top: calc(50% + 14px);
+  bottom: auto;
 }
 .trail {
   padding: 14px var(--inset) 18px calc(var(--inset) + 23px);
@@ -377,12 +400,23 @@ code {
 #agent-app #ns-newchat {
   align-self: flex-end;
   margin: 12px 14px 0;
-  font-size: 12px;
-  font-weight: 500;
+  border: none;
+  background: none;
+  color: var(--low);
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  flex: none;
 }
 #agent-app #ns-newchat:enabled:hover {
   background: var(--hover);
   color: var(--ink);
+}
+@media (pointer: coarse) {
+  #agent-app #ns-newchat {
+    width: 44px;
+    height: 44px;
+  }
 }
 #agent-app,
 [data-ns-slot="chat"] {
@@ -444,10 +478,17 @@ code {
   color: #585858;
   font-weight: 470;
   padding: 3px;
-  max-width: 65%;
+  max-width: 78%;
+  min-width: 0;
   overflow: hidden;
   justify-content: start;
   font-size: 12px;
+  white-space: nowrap;
+}
+#agent-app #provider > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 #provider:after {
@@ -649,6 +690,13 @@ summary {
     grid-row: 1;
     justify-self: end;
   }
+  .decision-tip {
+    right: var(--inset);
+    bottom: calc(100% - 8px);
+  }
+  .decision-tip[data-below="true"] {
+    top: calc(100% - 8px);
+  }
   .head b:nth-child(2) {
     display: none;
   }
@@ -674,17 +722,8 @@ summary {
     top: 31px;
   }
 }
-#agent-app .ns-inputbar:has(.pending) #provider {
-  max-width: 45%;
-}
-#agent-app #provider {
-  max-width: 55%;
-  overflow-wrap: anywhere;
-}
-#agent-app #provider:disabled {
-  max-width: 43%;
-  text-overflow: ellipsis;
-  display: block;
+#agent-app .ns-inputbar:has(#progress:not(:empty)) #provider {
+  max-width: 40%;
 }
 #agent-app #provider:disabled:after {
   display: none;

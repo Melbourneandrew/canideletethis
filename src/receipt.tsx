@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { CornerDownLeft } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { compare, demo, review, type Inventory } from "./domain.ts";
+import { decisionLabel, decisionOrder } from "./decisions.ts";
 type Evidence = {
   name: string;
   args: { depth?: number; pin?: string; name?: string };
@@ -105,17 +106,18 @@ function Receipt({ data }: { data: Inventory }) {
             c.lostRollback.join(", ") +
             " at risk",
         ),
-        "Candidates · " + policy.candidates!.join(", "),
+        "Delete · " + (policy.candidates!.join(", ") || "None"),
       ].join("\n\n")
     : policy
       ? "Invalid policy"
       : review(data)
           .filter((r) => !args.name || r.name === args.name)
+          .sort(decisionOrder)
           .map(
             (r) =>
               r.name +
               " · **" +
-              r.verdict +
+              decisionLabel(r.verdict) +
               "** " +
               r.hits.map((h) => h.target).join(", "),
           )

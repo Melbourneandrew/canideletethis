@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import {
   Box,
   Database,
@@ -7,8 +7,14 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
-import { review, Verdict, type Inventory } from "./domain.ts";
-type Row = ReturnType<typeof review>[number];
+import type { Inventory } from "./domain.ts";
+import {
+  decisionHint,
+  decisionLabel,
+  decisionOrder,
+  latestBinding,
+  type Row,
+} from "./decisions.ts";
 const icons = { KV: Layers3, R2: Box, D1: Database };
 function Trail({ row, data }: { row: Row; data: Inventory }) {
   const workers = new Set(row.hits.map((h) => h.target.split(" v")[0]));
@@ -70,34 +76,47 @@ function Trail({ row, data }: { row: Row; data: Inventory }) {
 }
 export function List({ data, rows }: { data: Inventory; rows: Row[] }) {
   const [term, search] = useState("");
-  const candidates = rows.filter((r) =>
-    r.name.toLowerCase().includes(term.toLowerCase()),
-  );
-  candidates.sort(
-    (a, b) =>
-      Number(a.verdict === Verdict.Current) -
-        Number(b.verdict === Verdict.Current) ||
-      Number(!a.hits.length) - Number(!b.hits.length) ||
-      Number(b.hits.some((h) => h.depth === 3)) -
-        Number(a.hits.some((h) => h.depth === 3)) ||
-      a.kind.localeCompare(b.kind) ||
-      a.name.localeCompare(b.name),
-  );
+  const query = term.trim().toLowerCase();
+  const visible = rows
+    .filter((r) => r.name.toLowerCase().includes(query))
+    .sort(decisionOrder);
   const [id, pick] = useState<string | null>(null);
-  const current = id ?? candidates[0]?.name;
+  const prefix = useId();
+  const [tip, setTip] = useState<{ id: string; below: boolean } | null>(null);
+  function showTip(id: string, target: HTMLElement) {
+    // Leave room for the app header when the list has been scrolled.
+    setTip({ id, below: target.getBoundingClientRect().top < 164 });
+  }
+  useEffect(() => {
+    if (!tip) return;
+    const close = () => setTip(null);
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    document.addEventListener("keydown", dismiss);
+    document.addEventListener("scroll", close, true);
+    return () => {
+      document.removeEventListener("keydown", dismiss);
+      document.removeEventListener("scroll", close, true);
+    };
+  }, [tip]);
   return (
     <>
       <div className="search">
         <label>
-          <Search size={15} />
+          <Search size={15} aria-hidden="true" />
           <input
             type="search"
+            name="resource"
+            autoComplete="off"
+            spellCheck={false}
             aria-label="Search resources"
             placeholder="Search resources"
             value={term}
             onChange={(e) => {
               search(e.target.value);
               pick(null);
+              setTip(null);
             }}
           />
         </label>
@@ -108,31 +127,67 @@ export function List({ data, rows }: { data: Inventory; rows: Row[] }) {
           <b>Latest Binding</b>
           <b>Decision</b>
         </div>
-        {candidates.map((r) => {
+        {visible.map((r, index) => {
+          const key = r.kind + ":" + r.name;
+          const hintId = prefix + "-decision-" + index;
           const Icon = icons[r.kind],
-            open = current === r.name,
+            open = id === key,
             Toggle = open ? ChevronDown : ChevronRight;
           return (
-            <React.Fragment key={r.kind + r.name}>
-              <button
-                className="row"
-                aria-expanded={open}
-                onClick={() => pick(open ? "" : r.name)}
+            <React.Fragment key={key}>
+              <div
+                className="resource"
+                onPointerLeave={() => {
+                  if (tip?.id === key) setTip(null);
+                }}
               >
-                <span>
-                  <Toggle size={14} />
-                  <Icon size={17} />
-                  <code>{r.name}</code>
-                  <small>{r.kind}</small>
-                </span>
-                <code>{r.hits[0]?.target ?? "—"}</code>
-                <span className={"state " + r.verdict}>{r.verdict}</span>
-              </button>
+                <button
+                  className="row"
+                  aria-expanded={open}
+                  aria-describedby={hintId}
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(":focus-visible"))
+                      showTip(key, event.currentTarget);
+                  }}
+                  onBlur={() => setTip(null)}
+                  onClick={() => {
+                    setTip(null);
+                    pick(open ? null : key);
+                  }}
+                >
+                  <span>
+                    <Toggle size={14} aria-hidden="true" />
+                    <Icon size={17} aria-hidden="true" />
+                    <code>{r.name}</code>
+                    <small>{r.kind}</small>
+                  </span>
+                  <code>{latestBinding(r.hits) ?? "—"}</code>
+                  <span
+                    className="state"
+                    data-decision={decisionLabel(r.verdict)}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType !== "touch")
+                        showTip(key, event.currentTarget);
+                    }}
+                  >
+                    {decisionLabel(r.verdict)}
+                  </span>
+                </button>
+                <div
+                  id={hintId}
+                  role="tooltip"
+                  className="decision-tip"
+                  data-below={tip?.below}
+                  hidden={tip?.id !== key}
+                >
+                  {decisionHint(r)}
+                </div>
+              </div>
               {open && <Trail data={data} row={r} />}
             </React.Fragment>
           );
         })}
-        {!candidates.length && <p>No resources match your search.</p>}
+        {!visible.length && <p>No resources match your search.</p>}
       </div>
     </>
   );

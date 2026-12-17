@@ -1,8 +1,35 @@
 import {
   getSelectedByokProfile,
+  loadTabByokSetup,
   saveTabByokSetup,
   selectByokProfile,
 } from "/runtime/byok.js";
+
+// The reference runtime must check a saved endpoint before mounting its UI.
+// Keep the picker reachable even if that endpoint never responds.
+const switchKey = "open-model-picker";
+export function watchStartup(status) {
+  const selected = getSelectedByokProfile();
+  const router = loadTabByokSetup(selected).router;
+  if (!router) return;
+  const profileId = selected?.router === router ? selected.id : null;
+  const timer = setTimeout(() => {
+    const change = document.createElement("button");
+    change.type = "button";
+    change.textContent = "Switch Model";
+    change.className = "retry";
+    change.onclick = () => {
+      // Leave all named profiles intact. Don't change another tab's choice.
+      if (profileId && getSelectedByokProfile()?.id === profileId)
+        selectByokProfile("");
+      saveTabByokSetup({});
+      sessionStorage.setItem(switchKey, "1");
+      location.reload();
+    };
+    status.replaceChildren("Waiting for the model provider…", change);
+  }, 5000);
+  return () => clearTimeout(timer);
+}
 
 // Keep the reference controls and listeners. In particular, only the runtime
 // handles credentials, the PKCE exchange, profile storage and model checks.
@@ -68,7 +95,29 @@ export function mountPicker(settings, model, connected, rememberDraft) {
   // The last action saves the profile and applies it in one step.
   apply.textContent = "Connect";
   form.append(apply);
-  apply.addEventListener("click", rememberDraft);
+  // The runtime checks /models before reloading. A browser may leave that
+  // request pending while it waits for local network permission.
+  let slow;
+  apply.addEventListener("click", () => {
+    rememberDraft();
+    if (
+      !key.value.trim() ||
+      !find("#ns-model").value.trim() ||
+      document.activeElement === find("#ns-model")
+    )
+      return;
+    apply.disabled = true;
+    apply.textContent = "Connecting…";
+    hint.hidden = true;
+    slow = setTimeout(() => {
+      hint.textContent =
+        /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/i.test(
+          find("#ns-router").value,
+        )
+          ? "Still waiting. Check your local model server and browser permissions."
+          : "Still waiting. Check the provider URL or choose another provider.";
+    }, 8000);
+  });
   key.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.isComposing) apply.click();
   });
@@ -125,6 +174,11 @@ export function mountPicker(settings, model, connected, rememberDraft) {
   hint.setAttribute("role", "status");
   function message() {
     const text = hint.textContent;
+    if (apply.disabled) {
+      clearTimeout(slow);
+      apply.disabled = false;
+      apply.textContent = "Connect";
+    }
     hint.hidden =
       !text ||
       /^(To start,|Connected to |Saved setups are|Saved in |Saved on |Loaded setup |Saved setup )/.test(
@@ -174,5 +228,9 @@ export function mountPicker(settings, model, connected, rememberDraft) {
       settings.open = false;
   });
   summary.addEventListener("click", () => model.focus({ preventScroll: true }));
+  if (sessionStorage.getItem(switchKey)) {
+    sessionStorage.removeItem(switchKey);
+    open();
+  }
   return open;
 }

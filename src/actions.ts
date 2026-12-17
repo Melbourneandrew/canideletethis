@@ -1,6 +1,7 @@
 import { pageInventory } from "./session.ts";
 import { tool, jsonSchema } from "ai";
 import { demo, review, compare, type Inventory } from "./domain.ts";
+import { deletionSummary } from "./decisions.ts";
 type Input = { name?: string; depth?: number; pin?: string };
 export function registerActions(
   actions: {
@@ -90,9 +91,7 @@ export function registerActions(
           ...answer.keep!.map(
             (x) => "Keep " + x.name + " for " + x.protects.join(", ") + ".",
           ),
-          "Retirement candidates: " +
-            answer.candidates!.join(", ") +
-            ". Check other clients and data retention first.",
+          deletionSummary(answer.candidates!),
         ].join(" "),
       };
     },

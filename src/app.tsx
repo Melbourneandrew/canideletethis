@@ -1,3 +1,4 @@
+import { setSnapshot } from "./session.ts";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { List } from "./list.tsx";
@@ -5,7 +6,7 @@ import { List } from "./list.tsx";
 import { demo, review, compare, Snapshot, type Inventory } from "./domain.ts";
 import { Schema } from "effect";
 
-const live = location.pathname === "/private/review";
+const live = /^\/private(?:\/|$)/.test(location.pathname);
 
 type Rule = { depth: number; pin: string };
 const initial = { depth: 3, pin: "" };
@@ -22,7 +23,7 @@ function Console({ data }: { data: Inventory }) {
   useEffect(() => {
     const receive = (event: Event) => {
       const rule = (event as CustomEvent<Rule>).detail;
-      if (!live && compare(data, rule.depth, rule.pin).ok) apply(rule);
+      if (compare(data, rule.depth, rule.pin).ok) apply(rule);
     };
     window.addEventListener("apply-policy", receive);
     return () => window.removeEventListener("apply-policy", receive);
@@ -69,25 +70,30 @@ function Console({ data }: { data: Inventory }) {
   );
 }
 const root = createRoot(document.querySelector("#root")!);
-if (live) {
-  document.querySelector("#assistant")?.remove();
-  fetch("/private/snapshot")
-    .then((r) => r.json())
-    .then(Schema.decodeUnknownSync(Snapshot))
-    .then((data) => root.render(<Console data={data} />))
-    .catch(() =>
-      root.render(
-        <p>
-          Private inventory unavailable. Check Access and snapshot
-          configuration.
-        </p>,
-      ),
-    );
-} else {
-  import("./receipt.tsx").then((m) => m.mount());
-  root.render(<Console data={demo} />);
+function mount(data: Inventory) {
+  setSnapshot(data);
+  root.render(<Console data={data} />);
+  import("./receipt.tsx").then((m) => m.mount(data));
   const script = document.createElement("script");
   script.type = "module";
   script.src = "/site.js";
   document.body.append(script);
 }
+if (live) {
+  fetch("/private/snapshot", { cache: "no-store", redirect: "error" })
+    .then((r) => {
+      if (!r.ok) throw Error();
+      return r.json();
+    })
+    .then(Schema.decodeUnknownSync(Snapshot))
+    .then(mount)
+    .catch(() => {
+      document.querySelector("#assistant")?.remove();
+      root.render(
+        <p>
+          Private inventory unavailable. Check Access and snapshot
+          configuration.
+        </p>,
+      );
+    });
+} else mount(demo);

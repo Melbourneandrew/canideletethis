@@ -1,4 +1,7 @@
 import { boot } from "./runtime/index.js";
+const privateView = /^\/private(?:\/|$)/.test(location.pathname);
+const draftKey = privateView ? "private-question" : "pending-question";
+let approved = false;
 const base = new URL("./", import.meta.url);
 const status = document.querySelector("#status");
 boot("#agent-app", {
@@ -90,14 +93,22 @@ function mountComposer(engine) {
   };
   bar.append(draft, model, hint, send);
   let assessment;
+  const evidence = new Map();
   window.addEventListener("evidence", ({ detail }) => {
-    if (active && !stopping && detail.name === "compare_policy")
+    if (!active || stopping) return;
+    if (detail.result.ok && detail.name === "inventory") {
+      for (const row of detail.result.resources) evidence.set(row.name, row);
+    }
+    if (detail.result.ok && detail.name === "inspect_resource")
+      evidence.set(detail.result.name, detail.result);
+    if (detail.name === "compare_policy")
       assessment = detail.result.ok ? detail.result : null;
   });
   const initialHint = $("#ns-profile-hint");
   if (!connected && initialHint.textContent.includes("To start,"))
-    initialHint.textContent =
-      "Your provider receives your question and the example data used to answer it.";
+    initialHint.textContent = privateView
+      ? "Your selected model receives your question and private resource and Worker names."
+      : "Your provider receives your question and the example data used to answer it.";
   let abort,
     stopping = false,
     last = "",
@@ -117,6 +128,7 @@ function mountComposer(engine) {
   };
   const stream = engine.streamTurn.bind(engine);
   engine.streamTurn = (question, options) => {
+    evidence.clear();
     assessment = null;
     fresh.hidden = false;
     last = question;
@@ -162,14 +174,28 @@ function mountComposer(engine) {
     if (send.disabled) return;
     if (active && !draft.value.trim()) return cancel();
     if (!connected) {
-      sessionStorage.setItem("pending-question", draft.value);
+      sessionStorage.setItem(draftKey, draft.value);
       settings.open = true;
       $("#ns-key").focus();
       return;
     }
+    if (privateView && !approved) {
+      const host = new URL(llm.baseUrl).hostname;
+      if (
+        !["127.0.0.1", "localhost"].includes(host) &&
+        !window.confirm(
+          "Send questions and private snapshot results, including Worker and resource names, to " +
+            host +
+            " for this page session?",
+        )
+      )
+        return;
+      approved = true;
+    }
     original.value = draft.value;
     submit.click();
     if (active && original.value === "") {
+      evidence.clear();
       assessment = null;
       last += "\n" + draft.value;
       draft.value = "";
@@ -179,7 +205,7 @@ function mountComposer(engine) {
   }
   send.onclick = run;
   draft.oninput = () => {
-    sessionStorage.removeItem("pending-question");
+    sessionStorage.removeItem(draftKey);
     render();
   };
   draft.onkeydown = (e) => {
@@ -235,6 +261,52 @@ function mountComposer(engine) {
         ),
       );
     }
+    if (!stopping && !failed && !assessment && tail?.matches(".ns-msg.bot")) {
+      const terms = new Set(last.toLowerCase().split(/[^a-z0-9_-]+/));
+      const rows = [...evidence.values()];
+      const named = rows.filter((r) => terms.has(r.name.toLowerCase()));
+      const results = named.length ? named : rows.length === 1 ? rows : [];
+      if (results.length) {
+        tail.replaceChildren();
+        for (const row of results) {
+          const title = document.createElement("strong"),
+            body = document.createElement("p");
+          title.textContent = row.name + " · " + row.verdict;
+          const current = row.hits
+            .filter((h) => h.depth === 0)
+            .map((h) => h.target);
+          body.textContent = current.length
+            ? "Keep it. " +
+              current.join(", ") +
+              " still uses this " +
+              row.kind +
+              " resource."
+            : row.hits.length
+              ? "Keep it for rollback to " +
+                row.hits.map((h) => h.target).join(", ") +
+                "."
+              : row.verdict === "Candidate"
+                ? "No Worker binding was found in the checked deployments. Verify direct clients, retention and backups before deleting it."
+                : "Deployment coverage is incomplete. Resolve missing history first.";
+          tail.append(title, body);
+        }
+      } else if (rows.length) {
+        const candidates = rows
+          .filter((r) => r.verdict === "Candidate")
+          .map((r) => r.name);
+        tail.textContent =
+          "Checked " +
+          rows.length +
+          " resources. " +
+          (candidates.length
+            ? "Candidates for review: " +
+              candidates.join(", ") +
+              ". Check direct clients, retention and backups first."
+            : "No candidates for review.");
+      } else if (privateView)
+        tail.textContent =
+          "No verified result. Ask about a specific resource or rollback policy.";
+    }
     if (stopping || failed) {
       window.dispatchEvent(new Event("discard-result"));
       if (failed) tail.remove();
@@ -265,11 +337,11 @@ function mountComposer(engine) {
     fresh.hidden = true;
     settings.open = false;
     draft.value = "";
-    sessionStorage.removeItem("pending-question");
+    sessionStorage.removeItem(draftKey);
     render();
     draft.focus();
   };
-  draft.value = sessionStorage.getItem("pending-question") || "";
-  sessionStorage.removeItem("pending-question");
+  draft.value = sessionStorage.getItem(draftKey) || "";
+  sessionStorage.removeItem(draftKey);
   render();
 }

@@ -2,12 +2,12 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { CornerDownLeft } from "lucide-react";
 import { Streamdown } from "streamdown";
-import { compare, demo, review } from "./domain.ts";
+import { compare, demo, review, type Inventory } from "./domain.ts";
 type Evidence = {
   name: string;
   args: { depth?: number; pin?: string; name?: string };
 };
-function Receipt() {
+function Receipt({ data }: { data: Inventory }) {
   const [call, set] = useState<Evidence>();
   const [started, start] = useState(false);
   useEffect(() => {
@@ -49,11 +49,20 @@ function Receipt() {
       <>
         <h3>What Can I Delete?</h3>
         <p>Check a resource or compare rollback policies.</p>
-        {[
-          "Why keep legacy-sessions?",
-          "What if we keep just one prior deployment?",
-          "Keep one prior deployment but pin auth-api v42.",
-        ].map((q) => (
+        {(data === demo
+          ? [
+              "Why keep legacy-sessions?",
+              "What if we keep just one prior deployment?",
+              "Keep one prior deployment but pin auth-api v42.",
+            ]
+          : [
+              "Which resources have no Worker bindings?",
+              "What if we keep just one prior deployment?",
+              ...(data.resources.length
+                ? ["Can I delete " + data.resources[0].name + "?"]
+                : []),
+            ]
+        ).map((q) => (
           <button
             key={q}
             onClick={() => {
@@ -75,7 +84,7 @@ function Receipt() {
   const { name, args } = call;
   const policy =
     name === "compare_policy"
-      ? compare(demo, args.depth ?? -1, args.pin)
+      ? compare(data, args.depth ?? -1, args.pin)
       : null;
   const body = policy?.ok
     ? [
@@ -100,7 +109,7 @@ function Receipt() {
       ].join("\n\n")
     : policy
       ? "Invalid policy"
-      : review(demo)
+      : review(data)
           .filter((r) => !args.name || r.name === args.name)
           .map(
             (r) =>
@@ -133,6 +142,8 @@ function Receipt() {
     </>
   );
 }
-export function mount() {
-  createRoot(document.querySelector("#receipt")!).render(<Receipt />);
+export function mount(data: Inventory) {
+  createRoot(document.querySelector("#receipt")!).render(
+    <Receipt data={data} />,
+  );
 }

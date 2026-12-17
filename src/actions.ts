@@ -1,9 +1,13 @@
+import { pageInventory } from "./session.ts";
 import { tool, jsonSchema } from "ai";
-import { demo, review, compare } from "./domain.ts";
+import { demo, review, compare, type Inventory } from "./domain.ts";
 type Input = { name?: string; depth?: number; pin?: string };
-export function registerActions(actions: {
-  register: (definition: object) => void;
-}) {
+export function registerActions(
+  actions: {
+    register: (definition: object) => void;
+  },
+  data: Inventory = demo,
+) {
   function add(
     name: string,
     description: string,
@@ -44,10 +48,10 @@ export function registerActions(actions: {
   }
   add(
     "inventory",
-    "List synthetic Cloudflare resources and their current and historical binding references. Use to resolve names.",
+    "List snapshot Cloudflare resources and their current and historical binding references. Use to resolve names.",
     {},
     [],
-    () => ({ ok: true, resources: review(demo), asOf: demo.asOf }),
+    () => ({ ok: true, resources: review(data), asOf: data.asOf }),
   );
   add(
     "inspect_resource",
@@ -55,9 +59,9 @@ export function registerActions(actions: {
     { name: { type: "string" } },
     ["name"],
     ({ name }) => {
-      const item = review(demo).find((r) => r.name === name);
+      const item = review(data).find((r) => r.name === name);
       return item
-        ? { ok: true, ...item, limits: compare(demo, 3).limits }
+        ? { ok: true, ...item, limits: compare(data, 3).limits }
         : { ok: false, reason: "Unknown resource. Call inventory." };
     },
   );
@@ -70,7 +74,7 @@ export function registerActions(actions: {
     },
     ["depth"],
     ({ depth, pin }) => {
-      const answer = compare(demo, depth ?? -1, pin);
+      const answer = compare(data, depth ?? -1, pin);
       if (!answer.ok) return answer;
       return {
         ...answer,
@@ -93,4 +97,10 @@ export function registerActions(actions: {
       };
     },
   );
+}
+
+export function registerPageActions(
+  actions: Parameters<typeof registerActions>[0],
+) {
+  registerActions(actions, pageInventory());
 }

@@ -46,9 +46,9 @@ const privatePage = Effect.fn("privatePage")(function* (
     "cache-control": "private, no-store",
     "X-Frame-Options": "DENY",
     "Content-Security-Policy":
-      "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'",
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.otari.ai https://openrouter.ai http://127.0.0.1:8111; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'",
   };
-  if (url.pathname === "/private/review") {
+  if (["/private", "/private/", "/private/review"].includes(url.pathname)) {
     const index = yield* Effect.tryPromise(() =>
       env.ASSETS.fetch(url.origin + "/"),
     );

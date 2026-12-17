@@ -217,3 +217,54 @@ test("private snapshot checks the audience and returns only known fields", async
     global.fetch = old;
   }
 });
+
+test("public fixtures match a larger account while private tools stay isolated", async () => {
+  assert.equal(demo.resources.length, 35);
+  assert.equal(new Set(demo.releases.map((r) => r.worker)).size, 47);
+  const toolsFor = (data) => {
+    const tools = [];
+    registerActions({ register: (t) => tools.push(t) }, data);
+    return Object.fromEntries(tools.map((t) => [t.name, t.execute]));
+  };
+  const personal = toolsFor({
+    asOf: demo.asOf,
+    gaps: [],
+    resources: [{ id: "secret", name: "owner-db", kind: "D1" }],
+    releases: [],
+  });
+  const publicTools = toolsFor();
+  assert.deepEqual((await personal.compare_policy({ depth: 3 })).candidates, [
+    "owner-db",
+  ]);
+  assert.equal(
+    (await personal.inspect_resource({ name: "accounts-prod" })).ok,
+    false,
+  );
+  assert.equal(
+    (await publicTools.inspect_resource({ name: "owner-db" })).ok,
+    false,
+  );
+  assert.equal(
+    JSON.stringify(await publicTools.inventory({})).includes("owner-db"),
+    false,
+  );
+  assert.equal(
+    JSON.stringify(await personal.inventory({})).includes("secret"),
+    false,
+  );
+});
+test("every private entry point refuses missing Access credentials", async () => {
+  for (const path of [
+    "/private",
+    "/private/",
+    "/private/review",
+    "/private/snapshot",
+  ]) {
+    const r = await worker.fetch(new Request("https://example.com" + path), {
+      ACCESS_TEAM: "test",
+      ACCESS_AUD: "test",
+    });
+    assert.equal(r.status, 403);
+    assert.match(r.headers.get("cache-control"), /no-store/);
+  }
+});

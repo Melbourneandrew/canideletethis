@@ -21,23 +21,73 @@ export const Snapshot = S.Struct({
   asOf: S.String,
 });
 export type Inventory = typeof Snapshot.Type;
+// Synthetic deployments. Each product has a database and object store,
+// and some also have a consumer Worker and a KV cache.
+const products = [
+  "catalog",
+  "checkout",
+  "shipping",
+  "returns",
+  "metrics",
+  "notifications",
+  "support",
+  "reports",
+  "images",
+  "orders",
+  "search",
+  "profiles",
+];
+const services = products.flatMap((product, index) => {
+  const db = product + "-db",
+    files = product + "-assets",
+    cache = product + "-cache";
+  const refs = [db, files, ...(index < 4 ? [cache] : [])];
+  const resources = refs.map((name, i) => ({
+    name,
+    id: name,
+    kind: ([Kind.D1, Kind.R2, Kind.KV] as const)[i],
+  }));
+  const workers = [
+    ["api", refs],
+    ["sync", [db]],
+    ["archive", [files]],
+    ...(index < 8 ? [["jobs", [db, files]]] : []),
+  ] as [string, string[]][];
+  return [
+    {
+      resources,
+      releases: workers.flatMap(([role, bindings], i) =>
+        Array.from({ length: 4 }, (_, depth) => ({
+          worker: product + "-" + role,
+          version: 12 + index * 5 + i - depth,
+          depth,
+          refs: bindings,
+        })),
+      ),
+    },
+  ];
+});
 export const demo: Inventory = {
   asOf: "2026-12-16T21:00:00Z",
   gaps: [],
   resources: [
-    ["KV", "legacy-sessions"],
-    ["R2", "preview-exports"],
-    ["D1", "staging-import"],
-    ["R2", "invoice-archive"],
-    ["KV", "edge-flags"],
-    ["D1", "accounts-prod"],
-    ["R2", "media-prod"],
-  ].map(([kind, name]) => ({
-    kind: Kind[kind as keyof typeof Kind],
-    name,
-    id: name,
-  })),
+    ...[
+      ["KV", "legacy-sessions"],
+      ["R2", "preview-exports"],
+      ["D1", "staging-import"],
+      ["R2", "invoice-archive"],
+      ["KV", "edge-flags"],
+      ["D1", "accounts-prod"],
+      ["R2", "media-prod"],
+    ].map(([kind, name]) => ({
+      kind: Kind[kind as keyof typeof Kind],
+      name,
+      id: name,
+    })),
+    ...services.flatMap((s) => s.resources),
+  ],
   releases: [
+    ...services.flatMap((s) => s.releases),
     ...[45, 44, 43, 42].map((version, depth) => ({
       worker: "auth-api",
       version,

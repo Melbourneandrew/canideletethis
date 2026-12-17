@@ -1,1 +1,1 @@
-export { registerActions } from "./assets/actions.js";
+export { registerPageActions as registerActions } from "./assets/actions.js";

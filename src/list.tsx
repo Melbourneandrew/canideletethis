@@ -6,23 +6,11 @@ import {
   Search,
   ChevronDown,
   ChevronRight,
-  Pin,
 } from "lucide-react";
 import { review, Verdict, type Inventory } from "./domain.ts";
 type Row = ReturnType<typeof review>[number];
-type Rule = { depth: number; pin: string };
 const icons = { KV: Layers3, R2: Box, D1: Database };
-function Trail({
-  row,
-  data,
-  rule,
-  apply,
-}: {
-  row: Row;
-  data: Inventory;
-  rule: Rule;
-  apply: (r: Rule) => void;
-}) {
+function Trail({ row, data }: { row: Row; data: Inventory }) {
   const workers = new Set(row.hits.map((h) => h.target.split(" v")[0]));
   if (!workers.size)
     return (
@@ -48,28 +36,16 @@ function Trail({
               {versions.map((v) => {
                 const name = w + " v" + v.version,
                   linked = row.hits.some((h) => h.target === name),
-                  pinned = rule.pin === name;
+                  versionLabel = "v" + v.version;
                 return (
-                  <button
-                    key={name + v.depth}
-                    aria-label={(pinned ? "Unpin " : "Pin ") + name}
-                    aria-pressed={pinned}
-                    disabled={v.depth === 0}
-                    onClick={() => apply({ ...rule, pin: pinned ? "" : name })}
-                    className={
-                      (linked ? "linked " : "") + (pinned ? "pinned" : "")
-                    }
-                  >
-                    <span>
-                      v{v.version}
-                      {pinned && <Pin size={13} />}
-                    </span>
+                  <div key={name + v.depth} className={linked ? "linked" : ""}>
+                    <span>{versionLabel}</span>
                     <i />
                     <small>
                       {linked ? "Bound" : "Unbound"}
-                      {v.depth === 0 ? " · live" : pinned ? " · pinned" : ""}
+                      {v.depth === 0 ? " · live" : ""}
                     </small>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -85,40 +61,18 @@ function Trail({
             <strong>
               {[...new Set(row.hits.map((h) => h.target))].join(", ")}
             </strong>
-            .{" "}
-            {row.verdict === Verdict.Check
-              ? "That falls outside this policy. Confirm with the owner."
-              : rule.pin && row.hits.some((h) => h.target === rule.pin)
-                ? "You pinned this release."
-                : "Your rollback policy protects this release."}
+            .
           </>
         )}
       </div>
     </div>
   );
 }
-export function List({
-  data,
-  rule,
-  apply,
-  before,
-  rows,
-}: {
-  data: Inventory;
-  rule: Rule;
-  apply: (r: Rule) => void;
-  before: Row[];
-  rows: Row[];
-}) {
-  const [term, search] = useState(""),
-    [all, show] = useState(true);
-  const candidates = rows
-    .map((r, i) => ({ ...r, prior: before[i].verdict }))
-    .filter(
-      (r) =>
-        (all || r.verdict !== Verdict.Current) &&
-        r.name.toLowerCase().includes(term.toLowerCase()),
-    );
+export function List({ data, rows }: { data: Inventory; rows: Row[] }) {
+  const [term, search] = useState("");
+  const candidates = rows.filter((r) =>
+    r.name.toLowerCase().includes(term.toLowerCase()),
+  );
   candidates.sort(
     (a, b) =>
       Number(a.verdict === Verdict.Current) -
@@ -147,18 +101,6 @@ export function List({
             }}
           />
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={all}
-            onChange={(e) => {
-              show(e.target.checked);
-              pick(null);
-            }}
-          />{" "}
-          Show active (
-          {rows.filter((r) => r.verdict === Verdict.Current).length})
-        </label>
       </div>
       <div className="list">
         <div className="row head">
@@ -184,18 +126,13 @@ export function List({
                   <small>{r.kind}</small>
                 </span>
                 <code>{r.hits[0]?.target ?? "—"}</code>
-                <span className={"state " + r.verdict}>
-                  {r.prior !== r.verdict && <small>{r.prior} → </small>}
-                  {r.verdict}
-                </span>
+                <span className={"state " + r.verdict}>{r.verdict}</span>
               </button>
-              {open && <Trail data={data} rule={rule} row={r} apply={apply} />}
+              {open && <Trail data={data} row={r} />}
             </React.Fragment>
           );
         })}
-        {!candidates.length && (
-          <p>No matches. Change your filter or show active resources.</p>
-        )}
+        {!candidates.length && <p>No resources match your search.</p>}
       </div>
     </>
   );

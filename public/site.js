@@ -10,12 +10,8 @@ boot("#agent-app", {
 })
   .then(({ engine }) => {
     // Keep structured policy context, never the model's previous answer as evidence.
-    let previous, selected;
+    let previous;
     window.addEventListener("discard-result", () => {
-      previous = undefined;
-    });
-    window.addEventListener("policy", ({ detail }) => {
-      selected = detail;
       previous = undefined;
     });
     window.addEventListener("evidence", ({ detail }) => {
@@ -28,7 +24,7 @@ boot("#agent-app", {
     const turn = engine.streamTurn.bind(engine);
     engine.streamTurn = (question, options) => {
       engine.resetHistory();
-      const rule = previous ?? selected ?? { depth: 3, pin: "" };
+      const rule = previous ?? { depth: 3, pin: "" };
       const context =
         "Previous comparison: " +
         JSON.stringify(rule) +

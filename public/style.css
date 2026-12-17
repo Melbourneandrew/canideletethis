@@ -133,6 +133,19 @@ main:has(#root:only-child) {
 }
 #root {
   padding: 20px var(--inset);
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+}
+#root::-webkit-scrollbar {
+  display: none;
+}
+@media (forced-colors: active) {
+  #root {
+    scrollbar-width: auto;
+  }
+  #root::-webkit-scrollbar {
+    display: block;
+  }
 }
 #assistant {
   border-left: 1px solid var(--line);
@@ -150,18 +163,6 @@ main:has(#root:only-child) {
 }
 #root > p[role="alert"] {
   color: #963c09;
-}
-.preview {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.preview button {
-  min-height: 26px;
-  padding: 2px 8px;
 }
 select {
   max-width: 100%;
@@ -193,14 +194,14 @@ select option {
   margin: 18px 0 12px;
   color: #525252;
 }
-.search label:first-child {
+.search label {
   border: 1px solid #dedede;
   padding: 6px 9px;
   border-radius: 6px;
-  width: min(52%, 260px);
+  width: min(100%, 260px);
   color: #838383;
 }
-.search label:first-child:focus-within,
+.search label:focus-within,
 .ns-inputbar:focus-within {
   border-color: #999999 !important;
 }
@@ -211,12 +212,6 @@ select option {
   width: 100%;
   background: none;
   color: var(--ink);
-}
-.search input[type="checkbox"] {
-  accent-color: var(--ink);
-  margin: 0;
-  width: 14px;
-  height: 14px;
 }
 .list {
   margin-inline: calc(-1 * var(--inset));
@@ -309,7 +304,10 @@ code {
   display: flex;
   margin: 12px 0 15px;
 }
-.track button {
+.track > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 1;
   min-width: 0;
   flex-direction: column;
@@ -320,10 +318,7 @@ code {
   position: relative;
   font-weight: 450;
 }
-.track button:hover:enabled {
-  background: #ededed;
-}
-.track button:before {
+.track > div:before {
   content: "";
   position: absolute;
   left: 0;
@@ -332,10 +327,10 @@ code {
   background: #d2d2d2;
   top: 50%;
 }
-.track button:first-child:before {
+.track > div:first-child:before {
   left: 50%;
 }
-.track button:last-child:before {
+.track > div:last-child:before {
   right: 50%;
 }
 .track i {
@@ -353,9 +348,6 @@ code {
 }
 .linked {
   color: #ae440c !important;
-}
-.pinned {
-  background: #efefef !important;
 }
 .track span,
 .track small {
@@ -582,7 +574,6 @@ summary {
 #receipt details p {
   margin-block: 5px;
 }
-#receipt details + button,
 .retry {
   color: var(--orange);
   width: auto;
@@ -643,6 +634,14 @@ summary {
   }
 }
 @media (max-width: 900px) {
+  @media (forced-colors: none) {
+    html {
+      scrollbar-width: none;
+    }
+    html::-webkit-scrollbar {
+      display: none;
+    }
+  }
   main {
     display: block;
     height: auto;
@@ -702,13 +701,13 @@ summary {
   .track small {
     font-size: 10px;
   }
-  .track button {
+  .track > div {
     justify-content: start;
   }
   .track small {
     display: block;
   }
-  .track button:before {
+  .track > div:before {
     top: 31px;
   }
 }

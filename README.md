@@ -11,12 +11,12 @@ The button deploys a public synthetic inventory with 35 resources and 47 Workers
 ## Try a rollback exception
 
 1. Open legacy-sessions. The current auth-api release uses a different binding. The third previous release, v42, still references the namespace. [Cloudflare can block a rollback when a required resource has been removed](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/).
-2. Ask “Keep one prior deployment. What changes?” and select **Preview in Table**. The row changes from Keep to Review. You would still lose v42 if you removed the namespace.
-3. Select v42 in the timeline to pin it. The row changes back to Keep. Select **Reset** to leave the preview.
+2. Ask “Keep one prior deployment. What changes?” The agent flags legacy-sessions for review because deleting it would block rollback to v42.
+3. Ask “Also pin auth-api v42.” The agent recommends keeping the namespace. The inventory always shows the baseline while chat compares scenarios.
 
 The table works without a key. For natural-language comparisons, select **Connect Model** and use your own tool-capable model via Otari, OpenRouter or a compatible router. The browser sends questions and sample evidence to that provider. Saved profiles may persist on the device. Delete them on shared machines.
 
-Ask “Keep one previous deployment everywhere, but let me roll back auth-api to v42. Which resources does that protect?” The agent turns a global rule and a named exception into arguments for the same decision engine the table uses. Inspect the tool result and preview it in the table. Check the displayed scope before relying on generated prose. If no fresh result appears, check the deployment history directly.
+Ask “Keep one previous deployment everywhere, but let me roll back auth-api to v42. Which resources does that protect?” The agent turns a global rule and a named exception into arguments for the same decision engine the table uses. Expand View Evidence to inspect the tool result. Check the displayed scope before relying on generated prose. If no fresh result appears, check the deployment history directly.
 
 ## How to read decisions
 

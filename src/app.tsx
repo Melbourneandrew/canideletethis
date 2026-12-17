@@ -1,38 +1,15 @@
 import { setSnapshot } from "./session.ts";
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { createRoot } from "react-dom/client";
 import { List } from "./list.tsx";
 
-import { demo, review, compare, Snapshot, type Inventory } from "./domain.ts";
+import { demo, review, Snapshot, type Inventory } from "./domain.ts";
 import { Schema } from "effect";
 
 const live = /^\/private(?:\/|$)/.test(location.pathname);
 
-type Rule = { depth: number; pin: string };
-const initial = { depth: 3, pin: "" };
 function Console({ data }: { data: Inventory }) {
-  const [states, set] = useState([initial, initial]);
-  const [prior, rule] = states;
-  function apply(r: Rule) {
-    set(([old, current]) =>
-      current.depth === r.depth && current.pin === r.pin
-        ? [old, current]
-        : [current, r],
-    );
-  }
-  useEffect(() => {
-    const receive = (event: Event) => {
-      const rule = (event as CustomEvent<Rule>).detail;
-      if (compare(data, rule.depth, rule.pin).ok) apply(rule);
-    };
-    window.addEventListener("apply-policy", receive);
-    return () => window.removeEventListener("apply-policy", receive);
-  }, [data]);
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent("policy", { detail: rule }));
-  }, [rule]);
-  const rows = review(data, rule.depth, rule.pin),
-    before = review(data, prior.depth, prior.pin);
+  const rows = review(data);
   return (
     <>
       <h1>Resource Review</h1>
@@ -52,20 +29,7 @@ function Console({ data }: { data: Inventory }) {
           {data.gaps.join(", ")}.
         </p>
       )}
-      {(rule.depth !== initial.depth || rule.pin) && (
-        <div className="preview">
-          <span>
-            Preview ·{" "}
-            {rule.depth === 0
-              ? "Current only"
-              : rule.depth +
-                (rule.depth === 1 ? " prior deployment" : " prior deployments")}
-            {rule.pin && " + " + rule.pin}
-          </span>
-          <button onClick={() => set([initial, initial])}>Reset</button>
-        </div>
-      )}
-      <List data={data} rule={rule} before={before} rows={rows} apply={apply} />
+      <List data={data} rows={rows} />
     </>
   );
 }

@@ -126,19 +126,6 @@ function Receipt({ data }: { data: Inventory }) {
         <summary>View Evidence · {name.replaceAll("_", " ")}</summary>
         <Streamdown mode="static">{body || "Resource not found"}</Streamdown>
       </details>
-      {policy?.ok && (
-        <button
-          onClick={() =>
-            window.dispatchEvent(
-              new CustomEvent("apply-policy", {
-                detail: { depth: policy.depth, pin: policy.pin },
-              }),
-            )
-          }
-        >
-          Preview in Table →
-        </button>
-      )}
     </>
   );
 }

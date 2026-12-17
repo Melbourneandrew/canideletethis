@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
+import { CornerDownLeft } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { compare, demo, review } from "./domain.ts";
 type Evidence = {
@@ -28,8 +29,11 @@ function Receipt() {
         set(undefined);
       }
     };
+    const discard = () => set(undefined);
+    window.addEventListener("discard-result", discard);
     document.addEventListener("click", reset);
     return () => {
+      window.removeEventListener("discard-result", discard);
       observe.disconnect();
       document.removeEventListener("click", reset);
     };
@@ -39,23 +43,16 @@ function Receipt() {
     window.addEventListener("evidence", read);
     return () => window.removeEventListener("evidence", read);
   }, []);
-  if (started && !call)
-    return (
-      <>
-        <b>No tool result yet</b>
-        <p>
-          Verify the response against the table if the model skips a fresh
-          check.
-        </p>
-      </>
-    );
+  if (started && !call) return null;
   if (!call)
     return (
       <>
-        <strong>Try a question</strong>
+        <h3>What can I delete?</h3>
+        <p>Check a resource or compare rollback policies.</p>
         {[
-          "Keep one prior deployment. What changes?",
-          "Keep one prior deployment and pin auth-api v42. What can I retire?",
+          "Why keep legacy-sessions?",
+          "What if we keep just one prior deployment?",
+          "Keep one prior deployment but pin auth-api v42.",
         ].map((q) => (
           <button
             key={q}
@@ -69,6 +66,7 @@ function Receipt() {
               }
             }}
           >
+            <CornerDownLeft size={14} />
             {q}
           </button>
         ))}
@@ -115,8 +113,10 @@ function Receipt() {
           .join("\n\n");
   return (
     <>
-      <strong>Tool result · {name}</strong>
-      <Streamdown mode="static">{body || "Resource not found"}</Streamdown>
+      <details>
+        <summary>View evidence · {name.replaceAll("_", " ")}</summary>
+        <Streamdown mode="static">{body || "Resource not found"}</Streamdown>
+      </details>
       {policy?.ok && (
         <button
           onClick={() =>

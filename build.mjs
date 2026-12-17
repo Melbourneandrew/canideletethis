@@ -1,4 +1,4 @@
-import { rm } from "node:fs/promises";
+import { rm, copyFile } from "node:fs/promises";
 await rm("public/assets", { recursive: true, force: true });
 import { build } from "esbuild";
 await build({
@@ -11,3 +11,11 @@ await build({
   minify: true,
   define: { "process.env.NODE_ENV": '"production"' },
 });
+await copyFile(
+  "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  "public/assets/inter.woff2",
+);
+await copyFile(
+  "node_modules/@fontsource-variable/inter/LICENSE",
+  "public/assets/inter-license.txt",
+);

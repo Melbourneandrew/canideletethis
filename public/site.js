@@ -7,7 +7,14 @@ boot("#agent-app", {
 })
   .then(({ engine }) => {
     // Keep structured policy context, never the model's previous answer as evidence.
-    let previous;
+    let previous, selected;
+    window.addEventListener("discard-result", () => {
+      previous = undefined;
+    });
+    window.addEventListener("policy", ({ detail }) => {
+      selected = detail;
+      previous = undefined;
+    });
     window.addEventListener("evidence", ({ detail }) => {
       if (detail.name === "compare_policy" && detail.result.ok)
         previous = { depth: detail.result.depth, pin: detail.result.pin };
@@ -18,21 +25,249 @@ boot("#agent-app", {
     const turn = engine.streamTurn.bind(engine);
     engine.streamTurn = (question, options) => {
       engine.resetHistory();
-      const rule = previous ?? { depth: 3, pin: "" };
+      const rule = previous ?? selected ?? { depth: 3, pin: "" };
       const context =
         "Previous comparison: " +
         JSON.stringify(rule) +
         ". Use a fresh tool result. Preserve prior constraints unless changed. Ask for clarification if a version is ambiguous. ";
       return turn(context + "Operator request: " + question, options);
     };
-    const first = document.querySelector("#ns-msgs .ns-msg.bot");
-    if (first && engine.byokKey && engine.byokKey !== "demo")
-      first.textContent =
-        "I can compare rollback policies and check individual bindings. Which releases must stay recoverable?";
-    status.textContent =
-      "Browser runtime ready · Bring your own model key. Clear saved profiles on shared devices.";
+    mountComposer(engine);
+    status.hidden = true;
   })
-  .catch(() => {
-    status.textContent =
-      "Assistant unavailable. Reload to retry. The review still works.";
+  .catch((error) => {
+    console.error(error);
+    status.textContent = "Agent unavailable. Reload to retry.";
   });
+
+function mountComposer(engine) {
+  const $ = (s) => document.querySelector(s);
+  const bar = $(".ns-inputbar"),
+    original = $("#ns-input"),
+    submit = $("#ns-send"),
+    fresh = $("#ns-newchat"),
+    settings = $(".ns-settings"),
+    msgs = $("#ns-msgs");
+  const connected = !!engine.byokKey && engine.byokKey !== "demo";
+  settings.open = false;
+  settings.querySelector("summary").textContent = "Model settings";
+  const help = $(".ns-key-help"),
+    guides = document.createElement("details");
+  guides.innerHTML = "<summary>How to get an API key</summary>";
+  help.before(guides);
+  guides.append(help);
+  const tools = $(".ns-action-status");
+  if (tools) settings.querySelector(".ns-settings-body").append(tools);
+  msgs.firstElementChild.hidden = true;
+  original.id = "runtime-input";
+  submit.id = "runtime-submit";
+  original.hidden = submit.hidden = true;
+  fresh.removeAttribute("style");
+  fresh.title = "New chat";
+  fresh.setAttribute("aria-label", fresh.title);
+  fresh.innerHTML =
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 5l3 3M9 15l1-4 9-9 3 3-9 9z"/></svg>';
+  $(".bar").append(fresh);
+  bar.before($("#receipt"));
+  const draft = document.createElement("textarea"),
+    send = document.createElement("button"),
+    model = document.createElement("button"),
+    hint = document.createElement("span");
+  draft.rows = 1;
+  draft.id = "ns-input";
+  draft.setAttribute("aria-label", "Message agent");
+  send.id = "ns-send";
+  model.id = "provider";
+  hint.id = "progress";
+  hint.role = "status";
+  model.textContent = connected
+    ? $("#ns-model").value.split("/").pop() || "Model settings"
+    : "Connect model";
+  model.title = "Model settings";
+  model.onclick = () => {
+    settings.open = !settings.open;
+    if (settings.open) $("#ns-key").focus();
+  };
+  bar.append(draft, model, hint, send);
+  let assessment;
+  window.addEventListener("evidence", ({ detail }) => {
+    if (active && !stopping && detail.name === "compare_policy")
+      assessment = detail.result.ok ? detail.result : null;
+  });
+  const initialHint = $("#ns-profile-hint");
+  if (!connected && initialHint.textContent.includes("To start,"))
+    initialHint.textContent =
+      "Your provider receives your question and the example data used to answer it.";
+  let abort,
+    stopping = false,
+    last = "",
+    esc,
+    active = false;
+  // The runtime exposes steering. Cancel model I/O separately, retaining its deadline signal.
+  const llm = engine.top.llm,
+    chat = llm.chat.bind(llm);
+  llm.chat = (opts) => {
+    const signal = abort?.signal;
+    if (!signal) return chat(opts);
+    signal.throwIfAborted();
+    return chat({
+      ...opts,
+      signal: opts.signal ? AbortSignal.any([signal, opts.signal]) : signal,
+    });
+  };
+  const stream = engine.streamTurn.bind(engine);
+  engine.streamTurn = (question, options) => {
+    assessment = null;
+    last = question;
+    abort = new AbortController();
+    draft.value = "";
+    active = true;
+    msgs.querySelectorAll(".retry").forEach((e) => e.remove());
+    render();
+    return stream(question, options);
+  };
+  function render() {
+    const stop = active && !draft.value.trim();
+    send.className = stopping ? "pending" : stop ? "stop" : "send";
+    send.disabled = stopping || (!active && !draft.value.trim());
+    send.title = stopping
+      ? "Stopping…"
+      : stop
+        ? "Stop (Esc twice)"
+        : active
+          ? "Send guidance"
+          : "Send message";
+    send.setAttribute("aria-label", send.title);
+    send.setAttribute("aria-busy", String(stopping));
+    draft.placeholder = active ? "Add guidance…" : "Ask about your resources…";
+    hint.textContent = stopping
+      ? "Stopping…"
+      : active
+        ? esc
+          ? "Esc again to stop"
+          : "Working…"
+        : "";
+    model.disabled = active;
+    draft.style.height = "auto";
+    draft.style.height = Math.min(140, draft.scrollHeight) + "px";
+  }
+  function cancel() {
+    if (!active || stopping) return;
+    stopping = true;
+    render();
+    abort.abort();
+  }
+  function run() {
+    if (send.disabled) return;
+    if (active && !draft.value.trim()) return cancel();
+    if (!connected) {
+      sessionStorage.setItem("pending-question", draft.value);
+      settings.open = true;
+      $("#ns-key").focus();
+      return;
+    }
+    original.value = draft.value;
+    submit.click();
+    if (active && original.value === "") {
+      assessment = null;
+      last += "\n" + draft.value;
+      draft.value = "";
+    }
+    render();
+    draft.focus();
+  }
+  send.onclick = run;
+  draft.oninput = () => {
+    sessionStorage.removeItem("pending-question");
+    render();
+  };
+  draft.onkeydown = (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (!e.repeat && draft.value.trim()) run();
+    }
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.repeat || e.isComposing) return;
+    if (settings.open) {
+      settings.open = false;
+      draft.focus();
+      return;
+    }
+    if (!active) return;
+    if (esc) {
+      clearTimeout(esc);
+      cancel();
+    } else {
+      esc = setTimeout(() => {
+        esc = null;
+        render();
+      }, 1000);
+      render();
+    }
+  });
+  new MutationObserver(() => {
+    if (bar.dataset.turnActive === "true") return;
+    clearTimeout(esc);
+    esc = null;
+    const tail = msgs.lastElementChild,
+      failed = tail?.textContent.startsWith("⚠");
+    if (!stopping && !failed && assessment && tail?.matches(".ns-msg.bot")) {
+      // Render the policy tool's final decision, excluding superseded model prose.
+      const { depth, pin, decision } = assessment;
+      tail.style.whiteSpace = "pre-line";
+      const title = document.createElement("strong");
+      title.textContent =
+        (depth === 0
+          ? "Current only"
+          : depth + " prior deployment" + (depth === 1 ? "" : "s")) +
+        (pin ? " + " + pin : "");
+      tail.replaceChildren(
+        title,
+        document.createTextNode(
+          "\n\n" +
+            decision.replaceAll(
+              /\. (?=Review |Keep |Retirement candidates)/g,
+              ".\n\n",
+            ),
+        ),
+      );
+    }
+    if (stopping || failed) {
+      window.dispatchEvent(new Event("discard-result"));
+      if (failed) tail.remove();
+      const notice = document.createElement("div"),
+        retry = document.createElement("button");
+      notice.className = "turn-note";
+      notice.textContent = stopping
+        ? "Stopped"
+        : tail.textContent.replace(/^⚠️?\s*/, "");
+      retry.className = "retry";
+      retry.textContent = "Retry";
+      retry.onclick = () => {
+        if (!draft.value) {
+          draft.value = last;
+          render();
+          run();
+        } else draft.focus();
+      };
+      notice.append(retry);
+      msgs.append(notice);
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+    stopping = active = false;
+    abort = null;
+    render();
+  }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
+  fresh.onclick = () => {
+    settings.open = false;
+    draft.value = "";
+    sessionStorage.removeItem("pending-question");
+    render();
+    draft.focus();
+  };
+  draft.value = sessionStorage.getItem("pending-question") || "";
+  sessionStorage.removeItem("pending-question");
+  render();
+}

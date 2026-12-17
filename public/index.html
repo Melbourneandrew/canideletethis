@@ -4,53 +4,61 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Can I Delete This?</title>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e96213' d='M0 0H32V32H0Z'/%3E%3C/svg%3E"
-    />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/assets/app.js"></script>
   </head>
   <body>
     <header>
-      <div>
-        <svg
-          width="25"
-          height="25"
-          viewBox="0 0 26 26"
-          fill="none"
-          stroke="#db5504"
-          stroke-width="2.5"
+      <svg
+        width="21"
+        height="21"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#d9580b"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M3 6h18M9 3h6M5 6l1 15h12l1-15M10 10v7m4-7v7" /></svg
+      ><strong>Can I Delete This?</strong><span class="sep">/</span
+      ><span id="mode" title="Example account with synthetic Worker bindings"
+        >Cloudflare</span
+      >
+      <nav>
+        <a href="/agent-manifest.json">Manifest</a
+        ><a href="https://github.com/Melbourneandrew/canideletethis"
+          >GitHub ↗</a
         >
-          <path d="M2 6h22M9 3h8M5 9l1 14h14l1-14M10 10v9m6-9v9" /></svg
-        ><strong>Can I Delete This?</strong><span>/</span
-        ><span id="mode">Cloudflare demo</span><em>Read only</em>
-      </div>
+      </nav>
     </header>
     <main>
       <div id="root"></div>
       <section id="assistant">
-        <h2>Compare a policy</h2>
-        <p>
-          Ask about a rollback exception. Your model sees the question and
-          sample data.
-        </p>
+        <div class="bar">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"
+            />
+            <path d="M7 9h10m-10 4h6" /></svg
+          ><strong>Agent</strong>
+        </div>
         <div id="agent-app">
           <div data-ns-slot="chat"></div>
           <div id="receipt" aria-live="polite"></div>
           <div data-ns-slot="settings"></div>
-          <div data-ns-slot="header"></div>
+          <div data-ns-slot="header" hidden></div>
           <div data-ns-slot="agents" hidden></div>
         </div>
-        <p id="status" role="status">Loading browser runtime…</p>
+        <div id="status" role="status">Connecting…</div>
       </section>
     </main>
-    <footer>
-      <a href="/agent-manifest.json">Agent manifest</a
-      ><a
-        href="https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/"
-        >Cloudflare rollback rules ↗</a
-      ><a href="https://github.com/Melbourneandrew/canideletethis">Source ↗</a>
-    </footer>
   </body>
 </html>

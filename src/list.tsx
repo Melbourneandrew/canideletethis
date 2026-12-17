@@ -149,7 +149,10 @@ export function List({
           <input
             type="checkbox"
             checked={all}
-            onChange={(e) => show(e.target.checked)}
+            onChange={(e) => {
+              show(e.target.checked);
+              pick(null);
+            }}
           />{" "}
           Show active (
           {rows.filter((r) => r.verdict === Verdict.Current).length})
@@ -178,7 +181,7 @@ export function List({
                   <code>{r.name}</code>
                   <small>{r.kind}</small>
                 </span>
-                <code>{r.hits[0]?.target ?? "None found"}</code>
+                <code>{r.hits[0]?.target ?? "—"}</code>
                 <span className={"state " + r.verdict}>
                   {r.prior !== r.verdict && <small>{r.prior} → </small>}
                   {r.verdict}

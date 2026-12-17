@@ -56,6 +56,9 @@ function Console({ data }: { data: Inventory }) {
     window.addEventListener("apply-policy", receive);
     return () => window.removeEventListener("apply-policy", receive);
   }, [data]);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("policy", { detail: rule }));
+  }, [rule]);
   const rows = review(data, rule.depth, rule.pin),
     before = review(data, prior.depth, prior.pin);
   const choices = [
@@ -68,7 +71,7 @@ function Console({ data }: { data: Inventory }) {
   return (
     <>
       <div className="heading">
-        <h1>Resources</h1>
+        <h1>Resource review</h1>
         <button onClick={() => save(data, rule, rows)}>
           <Download size={15} /> Export
         </button>
@@ -76,7 +79,7 @@ function Console({ data }: { data: Inventory }) {
       <p>
         {rows.length} resources ·{" "}
         {new Set(data.releases.map((v) => v.worker)).size} Workers ·{" "}
-        {live ? "Snapshot " + data.asOf : "Synthetic account"}
+        {live ? "Snapshot " + data.asOf : "Example account"}
       </p>
       {data.gaps.length > 0 && (
         <p role="alert">
@@ -125,8 +128,8 @@ function Console({ data }: { data: Inventory }) {
           {rows.filter((r) => r.verdict === Verdict.Candidate).length}{" "}
           candidates for review.
         </strong>{" "}
-        Checks the current and three previous Worker deployments. Verify older
-        versions, direct clients and data retention separately.
+        Check older deployments, direct clients and retention requirements
+        before deleting anything.
       </p>
     </>
   );
@@ -134,7 +137,7 @@ function Console({ data }: { data: Inventory }) {
 const root = createRoot(document.querySelector("#root")!);
 if (live) {
   document.querySelector("#assistant")?.remove();
-  document.querySelector("header a")?.remove();
+  document.querySelector("#mode")?.removeAttribute("title");
   document.querySelector("#mode")!.textContent = "Access protected";
   fetch("/private/snapshot")
     .then((r) => r.json())
